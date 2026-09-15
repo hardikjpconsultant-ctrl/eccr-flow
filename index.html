@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Eccr Echeque Flow",
+  "schemaVersion": 1,
+  "description": "ECCR — E-Cheque Clearing & Registry: an interactive, clickable working model of the full debit and credit journeys. Both journeys begin AFTER logging into a corporate net-banking portal. Five corporates each on their own bank (HDFC, ICICI, SBI, Axis, Union Bank) with authorised users Hardik JP, Gaurav S, Srajan S, Aditi T and Noopur T; each has its own login (Customer ID → OTP/MFA) and bank-branded portal window. Issued e-cheques register with the CTS Central System (governed by RBI, operated by NBBL); the read-only central registry is accessed through a neutral NBBL operator portal, which also holds clearing oversight. Corporates issue, receive, add & schedule, and settle; every screen shows the CTS feed, notifications, statements and an audit trail. Runs entirely in the browser.",
+  "mcpTools": [],
+  "mcpServerNames": []
+}
+</script>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ECCR — E-Cheque Clearing &amp; Registry · Bank Portals + NBBL / CTS</title>
+<style>
+:root{
+  --blue:#1b2a6b;--blue-500:#3b53d6;--blue-050:#eef1fb;
+  --green:#1f7a4d;--green-600:#218a55;--green-050:#e9f6ee;
+  --ink:#1a1f36;--muted:#697089;--line:#e4e7f0;--bg:#f5f7fb;--card:#fff;
+  --amber:#b7791f;--amber-050:#fdf6e7;--red:#b42318;--red-050:#fdeceb;
+  --purple:#4b2ea8;--purple-050:#f1edfb;
+  --radius:14px;--shadow:0 1px 3px rgba(16,24,64,.06),0 8px 24px rgba(16,24,64,.06);
+  --accent:#1b2a6b;--accent-2:#3b53d6;--accent-050:#eef1fb;--accent-line:#dfe4fa;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+.hidden{display:none!important}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14.5px;background:#fff;color:var(--ink);transition:border .15s,box-shadow .15s}
+input:focus,select:focus{outline:none;border-color:var(--accent-2);box-shadow:0 0 0 3px rgba(59,83,214,.14)}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:10px;border:1px solid transparent;font-weight:650;font-size:14px;background:#eef1f7;color:var(--ink)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff}
+.btn.green{background:linear-gradient(135deg,var(--green),var(--green-600));color:#fff}
+.btn.ghost{background:#fff;border-color:var(--line)}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:8px}
+.btn.block{width:100%}
+.btn:hover{filter:brightness(1.03)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* banner */
+.demo-banner{background:linear-gradient(90deg,#12183a,#3b53d6);color:#fff;text-align:center;font-size:12.5px;padding:7px 12px;font-weight:600}
+.demo-banner b{font-weight:800}
+
+/* ============ LOGIN / PORTAL PICKER ============ */
+.login-wrap{min-height:calc(100vh - 33px);display:grid;place-items:center;padding:32px 18px;background:
+  radial-gradient(1100px 500px at 15% -10%,rgba(59,83,214,.10),transparent 60%),
+  radial-gradient(1000px 500px at 100% 0%,rgba(75,46,168,.08),transparent 55%),var(--bg)}
+.login-inner{width:100%;max-width:1000px}
+.login-head{text-align:center;margin-bottom:24px}
+.login-head .mark{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--blue),var(--blue-500));color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;margin:0 auto 12px}
+.login-head h1{font-size:24px}
+.login-head p{color:var(--muted);margin:6px 0 0;font-size:13.5px}
+.portal-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:820px){.portal-pick{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.portal-pick{grid-template-columns:1fr}}
+.portal-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px;cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s;border-top:4px solid var(--pc,#3b53d6)}
+.portal-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(16,24,64,.12);border-color:var(--pc,#3b53d6)}
+.portal-card .bhead{display:flex;align-items:center;gap:12px}
+.portal-card .blogo{width:42px;height:42px;border-radius:11px;color:#fff;display:grid;place-items:center;font-weight:800;font-size:12.5px;flex:none}
+.portal-card h3{font-size:14.5px}
+.portal-card .bsub{color:var(--muted);font-size:12px}
+.portal-card .prow{display:flex;justify-content:space-between;font-size:12.2px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.portal-card .prow:last-child{border-bottom:none}
+.portal-card .prow .k{color:var(--muted)}
+.portal-card .go{margin-top:12px;font-weight:700;font-size:12.5px;color:var(--pc,#3b53d6);display:flex;align-items:center;gap:6px}
+.op-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:22px 0 14px}
+.op-divider::before,.op-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.nbbl-card{border-top-color:var(--purple);background:linear-gradient(160deg,#fff,var(--purple-050))}
+.nbbl-card .go{color:var(--purple)}
+.login-card{width:100%;max-width:440px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.login-card .lc-top{padding:20px 24px;color:#fff;display:flex;align-items:center;gap:13px}
+.login-card .lc-top .blogo{width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-weight:800;font-size:12px}
+.login-card .lc-top h3{font-size:15.5px}
+.login-card .lc-top .s{font-size:11.5px;opacity:.85}
+.login-card .lc-body{padding:22px 24px}
+.login-steps{display:flex;gap:6px;margin-bottom:6px}
+.login-steps .s{flex:1;height:4px;border-radius:3px;background:var(--line)}
+.login-steps .s.on{background:var(--accent-2)}
+.cred-hint{background:var(--accent-050);border:1px solid var(--accent-line);border-radius:10px;padding:9px 12px;font-size:12px;color:var(--accent);margin-top:14px}
+.back-link{background:none;border:none;color:var(--muted);font-size:12.5px;font-weight:600;padding:0;margin-top:14px;cursor:pointer}
+.secure-row{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:11.5px;margin-top:16px}
+
+/* shell */
+.app{display:grid;grid-template-columns:242px 1fr;min-height:calc(100vh - 33px)}
+.side{background:#fff;border-right:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:12px;margin:4px 6px 6px}
+.brand .logo{width:38px;height:38px;border-radius:11px;color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px}
+.brand h1{font-size:15.5px}
+.brand .sub{color:var(--muted);font-size:11px}
+.portal-tag{margin:4px 6px 12px;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-050);border:1px solid var(--accent-line);border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:7px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:var(--muted);font-weight:600;font-size:13.7px;border:1px solid transparent;cursor:pointer;background:none;width:100%;text-align:left}
+.nav-item .ic{width:18px;text-align:center;font-size:15px}
+.nav-item:hover{background:var(--bg)}
+.nav-item.active{background:var(--accent-050);color:var(--accent);border-color:var(--accent-line)}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}
+.side .spacer{flex:1}
+.side .who{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:12.5px}
+.side .who b{display:block;font-size:13px}
+
+.main{padding:24px 30px;max-width:1140px;width:100%}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:16px;flex-wrap:wrap}
+.topbar .title h2{font-size:22px}
+.topbar .title p{color:var(--muted);margin:3px 0 0;font-size:13px}
+.clock-pill{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.clock-pill b{color:var(--ink)}
+.nbbl-pill{display:inline-flex;align-items:center;gap:7px;background:var(--purple-050);border:1px solid #e0d7f6;color:var(--purple);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700}
+
+.grid{display:grid;gap:16px}
+.cols-3{grid-template-columns:repeat(3,1fr)}
+.cols-2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:900px){.cols-3,.cols-2{grid-template-columns:1fr}.app{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card h3{font-size:15px;margin-bottom:4px}
+.card .card-sub{color:var(--muted);font-size:12.5px;margin-bottom:14px}
+.stat{padding:16px 18px}
+.stat .k{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.stat .v{font-size:23px;font-weight:750;margin-top:6px;letter-spacing:-.02em}
+.stat .sub{color:var(--muted);font-size:12px;margin-top:3px}
+.stat.blue{background:linear-gradient(160deg,#fff,var(--accent-050))}
+.stat.green{background:linear-gradient(160deg,#fff,var(--green-050))}
+.stat.purple{background:linear-gradient(160deg,#fff,var(--purple-050))}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px}
+.section-title h3{font-size:16px}
+
+.journey{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.journey .step{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.journey .step .n{width:16px;height:16px;border-radius:50%;background:var(--line);color:#fff;display:grid;place-items:center;font-size:10px}
+.journey .step.done{color:var(--green);border-color:#bfe3cd;background:var(--green-050)}
+.journey .step.done .n{background:var(--green)}
+.journey .step.active{color:var(--accent);border-color:var(--accent-line);background:var(--accent-050)}
+.journey .step.active .n{background:var(--accent-2)}
+
+table{width:100%;border-collapse:collapse;font-size:13.3px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding:9px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr.clickable:hover{background:var(--accent-050);cursor:pointer}
+.token{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--accent)}
+.mono{font-family:ui-monospace,Menlo,monospace}
+.amt{font-weight:700;white-space:nowrap}
+.dr{color:var(--red);font-weight:700}.cr{color:var(--green-600);font-weight:700}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-DRAFT{background:#eef0f4;color:#5b6478}.b-ISSUED{background:var(--blue-050);color:var(--blue)}
+.b-RECEIVED{background:#fff4e0;color:var(--amber)}.b-SCHEDULED{background:#eaf0ff;color:#3550c9}
+.b-IN_CLEARING{background:#e7edff;color:#3346c0}
+.b-SETTLED{background:var(--green-050);color:var(--green-600)}.b-BOUNCED{background:var(--red-050);color:var(--red)}
+.b-CANCELLED{background:#eef0f4;color:#5b6478}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.form-grid .full{grid-column:1/-1}
+.hint{color:var(--muted);font-size:11.5px;margin-top:5px}
+.cheque{background:linear-gradient(135deg,#fff,#f2f5fd);border:1px solid #d9e0f5;border-radius:14px;padding:18px;margin-top:4px}
+.cheque .ct{display:flex;justify-content:space-between;align-items:flex-start}
+.cheque .brandline{font-weight:800;color:var(--accent);letter-spacing:.5px}
+.cheque .microtext{color:var(--muted);font-size:10.5px;letter-spacing:1px;margin-top:2px}
+.cheque .row{display:flex;justify-content:space-between;margin-top:12px;font-size:12.5px}
+.cheque .payline{margin-top:14px;font-size:15px;font-weight:600}
+.cheque .amountbox{border:1.5px solid var(--accent);border-radius:8px;padding:8px 14px;font-weight:800;font-size:16px;color:var(--accent)}
+.inline-note{background:var(--accent-050);border:1px solid var(--accent-line);color:var(--accent);padding:11px 13px;border-radius:10px;font-size:12.8px}
+.powered{margin-top:12px;text-align:center;color:var(--muted);font-size:11.5px;display:flex;align-items:center;justify-content:center;gap:7px}
+.powered b{color:var(--purple)}
+.err{background:var(--red-050);color:var(--red);border:1px solid #f3c9c6;padding:9px 12px;border-radius:9px;font-size:13px;margin-top:12px}
+.verify-ok{color:var(--green-600);font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:6px}
+
+.modal-backdrop{position:fixed;inset:0;background:rgba(16,24,64,.42);display:grid;place-items:center;padding:20px;z-index:50;backdrop-filter:blur(2px)}
+.modal{background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(16,24,64,.28);width:100%;max-width:560px;max-height:90vh;overflow:auto}
+.modal.wide{max-width:680px}
+.modal .mhead{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.modal .mbody{padding:20px 22px}
+.modal .x{background:none;border:none;font-size:20px;color:var(--muted);line-height:1;cursor:pointer}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.3px}
+.kv:last-child{border-bottom:none}.kv .k{color:var(--muted)}
+.trail{margin-top:8px;border-left:2px solid var(--line);padding-left:16px}
+.trail .t{position:relative;padding:6px 0}
+.trail .t::before{content:"";position:absolute;left:-21px;top:11px;width:9px;height:9px;border-radius:50%;background:var(--green)}
+.trail .t .a{font-weight:700;font-size:12.5px}.trail .t .d{color:var(--muted);font-size:12px}.trail .t .ts{color:var(--muted);font-size:11px}
+.otp-box{background:var(--amber-050);border:1px solid #f0dfb0;border-radius:12px;padding:14px;margin-top:12px}
+.otp-box .lead{font-size:12.5px;color:var(--amber);font-weight:700}
+.otp-code{font-family:ui-monospace,monospace;font-size:22px;font-weight:800;letter-spacing:5px;margin-top:6px}
+.auth-tabs{display:flex;gap:8px;margin:12px 0}
+.auth-tabs .t{flex:1;text-align:center;padding:9px;border:1px solid var(--line);border-radius:9px;font-weight:600;font-size:12.5px;color:var(--muted);cursor:pointer}
+.auth-tabs .t.active{border-color:var(--accent-2);background:var(--accent-050);color:var(--accent)}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.stmt-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+.stmt-head .bal{font-size:20px;font-weight:750}
+.memo{margin-top:16px;background:var(--amber-050);border:1px solid #f0dfb0;border-radius:10px;padding:11px 13px;font-size:12.3px}
+.memo b{color:var(--amber)}
+
+.notif{display:flex;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line)}
+.notif:last-child{border-bottom:none}
+.notif .dot{width:9px;height:9px;border-radius:50%;background:var(--accent-2);margin-top:6px;flex:none}
+.notif.read .dot{background:var(--line)}
+.notif .t{font-weight:650;font-size:13.5px}.notif .b{color:var(--muted);font-size:12.5px;margin-top:2px}
+.notif .meta{color:var(--muted);font-size:11px;margin-top:4px;display:flex;gap:8px;align-items:center}
+.chan{font-size:10px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px;text-transform:uppercase}
+
+/* ============ CTS CENTRAL SYSTEM ============ */
+.cts-hero{background:linear-gradient(135deg,#1c1440,#4b2ea8);color:#fff;border-radius:16px;padding:22px 24px;position:relative;overflow:hidden}
+.cts-hero h2{font-size:20px}
+.cts-hero p{opacity:.85;font-size:12.8px;margin:6px 0 0;max-width:660px}
+.gov-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.gov-chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 13px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px}
+.cts-flow{display:flex;align-items:stretch;gap:0;margin-top:18px;flex-wrap:wrap}
+.cts-node{flex:1;min-width:190px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;box-shadow:var(--shadow)}
+.cts-node.hub{border-color:#d9cdf5;background:linear-gradient(160deg,#fff,var(--purple-050))}
+.cts-node .ni{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;margin:0 auto 9px;color:#fff;font-size:18px}
+.cts-node h4{font-size:13.5px;margin:0}
+.cts-node .nd{color:var(--muted);font-size:11.5px;margin-top:4px;line-height:1.4}
+.cts-arrow{display:grid;place-items:center;padding:0 6px;color:var(--purple);font-size:22px;font-weight:800}
+@media(max-width:760px){.cts-arrow{transform:rotate(90deg);padding:8px 0}.cts-node{min-width:0}}
+.reg-note{display:flex;align-items:center;gap:9px;background:var(--purple-050);border:1px solid #e0d7f6;color:var(--purple);border-radius:10px;padding:10px 13px;font-size:12.5px;font-weight:600;margin-top:16px}
+.ro-tag{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--purple);background:#fff;border:1px solid #e0d7f6;border-radius:6px;padding:2px 7px}
+
+/* ============ GUIDED TOUR (coach-marks) ============ */
+.tour-veil{position:fixed;inset:0;z-index:300;pointer-events:auto}
+.tour-veil.dim{background:rgba(16,24,64,.6)}
+.tour-ring{position:fixed;z-index:301;border:2.5px solid #fff;border-radius:11px;box-shadow:0 0 0 3px var(--accent-2),0 0 0 9999px rgba(16,24,64,.6);pointer-events:none;transition:left .22s,top .22s,width .22s,height .22s}
+.tour-pop{position:fixed;z-index:302;width:328px;max-width:calc(100vw - 24px);background:#fff;border-radius:14px;box-shadow:0 22px 55px rgba(16,24,64,.38);padding:16px 18px;pointer-events:auto;animation:tpIn .18s ease}
+@keyframes tpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tour-pop .tp-badge{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:var(--accent-050);border:1px solid var(--accent-line);border-radius:6px;padding:2px 8px;margin-bottom:8px}
+.tour-pop h4{font-size:15.5px;margin:0 0 6px}
+.tour-pop p{font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.5}
+.tour-pop .tp-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tour-pop .tp-dots{display:flex;gap:4px}
+.tour-pop .tp-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);display:block}
+.tour-pop .tp-dots i.on{background:var(--accent-2)}
+.tour-pop .tp-btns{display:flex;gap:8px;align-items:center}
+.tour-skip{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer}
+.tour-skip:hover{color:var(--ink)}
+.tour-launch{position:fixed;right:20px;bottom:20px;z-index:70}
+
+.toast-wrap{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:80}
+.toast{background:#12183a;color:#fff;padding:12px 16px;border-radius:11px;box-shadow:var(--shadow);font-size:13.3px;max-width:340px}
+.toast.ok{background:linear-gradient(135deg,var(--green),var(--green-600))}
+.toast.bad{background:linear-gradient(135deg,#b42318,#d0473b)}
+/* ---- Bulk issuance ---- */
+.bulk-drop{border:2px dashed var(--accent-line);border-radius:12px;padding:20px;text-align:center;background:var(--accent-050);cursor:pointer;transition:border .15s,background .15s}
+.bulk-drop:hover{border-color:var(--accent-2)}
+.mode-chip{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;color:#fff;white-space:nowrap}
+tr.rowerr td{background:var(--red-050)}
+.rowok{color:var(--green-600);font-weight:700;font-size:11.5px}
+.rowbad{color:var(--red);font-weight:700;font-size:11.5px}
+.bstat{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 6px}
+.bstat .s{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:96px}
+.bstat .s .k{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.bstat .s .v{font-size:18px;font-weight:750;margin-top:2px}
+.scrollx{overflow:auto}
+/* ---- Issue-mode segmented control ---- */
+.iseg{display:inline-flex;gap:4px;background:var(--panel-2,#eef1f7);border:1px solid var(--line);border-radius:12px;padding:4px;margin:16px 0 2px}
+.iseg .seg-btn{border:none;background:transparent;color:var(--muted);font-weight:650;font-size:13.5px;padding:9px 18px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s;display:inline-flex;align-items:center;gap:7px}
+.iseg .seg-btn:hover{color:var(--ink)}
+.iseg .seg-btn.active{background:var(--surface,#fff);color:var(--accent-2,#1b2a6b);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.iseg .seg-btn .sub{font-size:11px;font-weight:500;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="demo-banner">Interactive demo — <b>log into</b> a corporate net-banking portal, or the neutral <b>ECCR Clearing Portal</b> (operated by NBBL) for the CTS Central Registry. Issued e-cheques register with the <b>CTS Central System</b> (RBI · NBBL). Runs entirely in your browser.</div>
+<div id="root"></div>
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-wrap"></div>
+<div id="tour-root"></div>
+
+<script>
+'use strict';
+// ============================================================
+//  In-browser data model (no backend, no storage APIs)
+// ============================================================
+const RUPEE = (p)=> '₹'+ (p/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+// Bank / portal branding
+const BANK_THEME={
+  HDFC:{name:'HDFC Bank',logo:'HDFC',accent:'#1b2a6b',accent2:'#3b53d6',a50:'#eef1fb',line:'#dfe4fa'},
+  ICICI:{name:'ICICI Bank',logo:'ICICI',accent:'#9c2a12',accent2:'#e05a2b',a50:'#fdf0ea',line:'#f6d7c8'},
+  SBI:{name:'State Bank of India',logo:'SBI',accent:'#0d5c63',accent2:'#1a97a3',a50:'#e8f6f7',line:'#c9e9ec'},
+  AXIS:{name:'Axis Bank',logo:'AXIS',accent:'#7a1240',accent2:'#b5185f',a50:'#fbeaf1',line:'#f3cbdd'},
+  UNION:{name:'Union Bank of India',logo:'UBI',accent:'#8a2226',accent2:'#c33b3f',a50:'#fceceb',line:'#f2cccb'},
+};
+// Neutral operator (NBBL) — accesses the CTS Central Registry
+const NBBL={id:'nbbl',portal:'ECCR Clearing Portal',logo:'NBBL',name:'NBBL Bharat BillPay Ltd',
+  user:'CTS Registry Desk',role:'Neutral Operator · CTS',custId:'ECCR-OPS-0001',pass:'demo',
+  accent:'#4b2ea8',accent2:'#7a5bd8',a50:'#f1edfb',line:'#e0d7f6'};
+// NBBL wordmark — inline SVG reproduction (navy N, orange B, amber B, navy L + tagline)
+const NBBL_SVG='<svg viewBox="0 0 360 132" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NBBL - NBBL Bharat BillPay Ltd."><text x="180" y="78" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="84" letter-spacing="1"><tspan fill="#20399a">N</tspan><tspan fill="#ee6c1f">B</tspan><tspan fill="#f5a623">B</tspan><tspan fill="#20399a">L</tspan></text><text x="180" y="116" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="24" fill="#23409a">NBBL Bharat BillPay Ltd.</text></svg>';
+const NBBL_SVG_C='<svg viewBox="0 0 300 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NBBL"><text x="150" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="86" letter-spacing="1"><tspan fill="#20399a">N</tspan><tspan fill="#ee6c1f">B</tspan><tspan fill="#f5a623">B</tspan><tspan fill="#20399a">L</tspan></text></svg>';
+function nbblMark(h){ return NBBL_SVG.replace('<svg ','<svg style="height:'+h+'px;width:auto;display:block" '); }
+function nbblMarkC(h){ return NBBL_SVG_C.replace('<svg ','<svg style="height:'+h+'px;width:auto;display:inline-block;vertical-align:middle" '); }
+function nbblChip(h){ return '<span style="display:inline-flex;background:#fff;border-radius:10px;padding:7px 11px;line-height:0;box-shadow:0 1px 3px rgba(0,0,0,.12)">'+nbblMark(h)+'</span>'; }
+
+function freshDB(){
+  return {
+    acting:null,
+    offset:0,
+    seq:0,
+    corporates:{
+      c1:{id:'c1',name:'Aster Manufacturing Pvt Ltd', bank:'HDFC', role:'Issuer / Payor', mpin:'1234', user:'Hardik JP',  custId:'ASTER-CORP-8842',  mobile:'+91 98200 11234', email:'treasury@astermfg.example'},
+      c2:{id:'c2',name:'Blue Ridge Logistics Ltd',    bank:'ICICI',role:'Payor / Payee',  mpin:'5678', user:'Gaurav S',   custId:'BLURIDGE-CORP-5107',mobile:'+91 98330 55678', email:'ap@blueridgelog.example'},
+      c3:{id:'c3',name:'Sunrise Textiles Ltd',        bank:'SBI',  role:'Payor / Payee',  mpin:'4321', user:'Srajan S',   custId:'SUNRISE-CORP-3391', mobile:'+91 99400 33912', email:'finance@sunrisetex.example'},
+      c4:{id:'c4',name:'Meridian Pharma Pvt Ltd',     bank:'AXIS', role:'Payor / Payee',  mpin:'8765', user:'Aditi T',    custId:'MERIDIAN-CORP-7724',mobile:'+91 90040 77245', email:'accounts@meridianpharma.example'},
+      c5:{id:'c5',name:'Everest Infra Pvt Ltd',       bank:'UNION',role:'Payor / Payee',  mpin:'2468', user:'Noopur T',   custId:'EVEREST-CORP-6650', mobile:'+91 97020 66501', email:'treasury@everestinfra.example'},
+    },
+    accounts:{
+      c1:{corp:'c1',bank:'HDFC Bank',           no:'50200012345678', ifsc:'HDFC0000123',balance:100000000*100,opening:100000000*100},
+      c2:{corp:'c2',bank:'ICICI Bank',          no:'000405001122',   ifsc:'ICIC0000004',balance:5000000*100,  opening:5000000*100},
+      c3:{corp:'c3',bank:'State Bank of India', no:'30456789012',    ifsc:'SBIN0000456',balance:25000000*100, opening:25000000*100},
+      c4:{corp:'c4',bank:'Axis Bank',           no:'918020034455667',ifsc:'UTIB0000789',balance:12000000*100, opening:12000000*100},
+      c5:{corp:'c5',bank:'Union Bank of India', no:'520191098765',   ifsc:'UBIN0553201',balance:80000000*100, opening:80000000*100},
+    },
+    instruments:[],
+    notifications:[],
+    batches:[],
+  };
+}
+let DB = freshDB();
+let SESSION=null;                                  // {kind:'corp',id} | {kind:'nbbl'}
+let LOGIN={stage:'pick',corp:null,otp:null};
+let NBBL_VIEW='cts';
+
+function businessDate(){ const d=new Date(); d.setDate(d.getDate()+DB.offset); return d.toISOString().slice(0,10); }
+function actingCorp(){ return DB.corporates[DB.acting]; }
+function corpIds(){ return Object.keys(DB.corporates); }
+function mintToken(){ DB.seq++; const d=new Date(); const yy=String(d.getFullYear()).slice(2); const mm=String(d.getMonth()+1).padStart(2,'0'); const dd=String(d.getDate()).padStart(2,'0'); return 'ECCR'+yy+mm+dd+String(DB.seq).padStart(14,'0'); }
+function chequeNo(){ return String(Math.floor(100000+Math.random()*900000)); }
+function uid(p){ return p+Math.random().toString(36).slice(2,10); }
+function now(){ return new Date().toISOString(); }
+function notify(corp,type,channel,title,body,token){ DB.notifications.unshift({id:uid('n'),corp,type,channel,title,body,token,read:false,at:now()}); }
+function addTrail(inst,action,detail){ inst.trail.push({action,detail,at:now()}); }
+const esc=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtDate(ymd){ if(!ymd) return '—'; return new Date(ymd+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); }
+function fmtTime(iso){ if(!iso) return '—'; return new Date(iso).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function statusBadge(s){ return '<span class="badge b-'+s+'">'+esc(s.replace('_',' '))+'</span>'; }
+function bankOf(cid){ return DB.accounts[cid]?DB.accounts[cid].bank:'—'; }
+function getEntity(id){
+  if(id==='nbbl') return NBBL;
+  const c=DB.corporates[id], b=BANK_THEME[c.bank];
+  return {id,portal:b.name+' Corporate NetBanking',logo:b.logo,accent:b.accent,accent2:b.accent2,a50:b.a50,line:b.line,name:c.name,user:c.user,role:c.role,custId:c.custId,pass:'demo'};
+}
+function applyTheme(t){ const r=document.documentElement.style; const a=t||{accent:'#1b2a6b',accent2:'#3b53d6',a50:'#eef1fb',line:'#dfe4fa'};
+  r.setProperty('--accent',a.accent);r.setProperty('--accent-2',a.accent2);r.setProperty('--accent-050',a.a50);r.setProperty('--accent-line',a.line); }
+
+// ============================================================
+//  Settlement engine (client-side, via CTS)
+// ============================================================
+function settleInstrument(inst){
+  const payor=DB.accounts[inst.issuer], payee=DB.accounts[inst.payee];
+  addTrail(inst,'PRESENTED_TO_CTS','Presented to CTS Central System (RBI · NBBL) for clearing');
+  if(!payee){ inst.status='BOUNCED'; inst.bounceReason='No payee account linked'; return {outcome:'BOUNCED'}; }
+  if(payor.balance < inst.amount){
+    inst.status='BOUNCED'; inst.bounceReason='Funds insufficient in payor account';
+    addTrail(inst,'BOUNCED',inst.bounceReason);
+    notify(inst.issuer,'BOUNCED','EMAIL','E-Cheque returned unpaid',inst.token+' for '+RUPEE(inst.amount)+' was returned by CTS: '+inst.bounceReason+'.',inst.token);
+    notify(inst.payee,'BOUNCED','EMAIL','Incoming e-cheque returned',inst.token+' could not be settled: '+inst.bounceReason+'.',inst.token);
+    return {outcome:'BOUNCED'};
+  }
+  payor.balance-=inst.amount; payee.balance+=inst.amount;
+  inst.status='SETTLED'; inst.settledAt=now(); inst.clearingRef='CTS'+Math.floor(100000000000+Math.random()*899999999999);
+  addTrail(inst,'SETTLED','CTS cleared: debited payor, credited payee. Advice '+inst.clearingRef);
+  notify(inst.issuer,'SETTLED','EMAIL','E-Cheque debited',RUPEE(inst.amount)+' debited for '+inst.token+' via CTS. Advice '+inst.clearingRef+'.',inst.token);
+  notify(inst.payee,'SETTLED','EMAIL','Funds credited',RUPEE(inst.amount)+' credited from '+inst.token+' via CTS. Status: Settled. Advice '+inst.clearingRef+'.',inst.token);
+  return {outcome:'SETTLED'};
+}
+function runSettlement(){
+  const bd=businessDate(); let settled=0,bounced=0,processed=0;
+  DB.instruments.filter(i=>i.status==='IN_CLEARING'&&i.chequeDate<=bd).forEach(i=>{ const r=settleInstrument(i); processed++; if(r.outcome==='SETTLED')settled++; else bounced++; });
+  return {processed,settled,bounced};
+}
+
+// ============================================================
+//  UI helpers
+// ============================================================
+const $=(s,r=document)=>r.querySelector(s);
+const root=$('#root');
+let VIEW='dashboard';
+function toast(msg,kind=''){ const t=document.createElement('div'); t.className='toast '+kind; t.textContent=msg; $('#toast-root').appendChild(t); setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300);},3000); }
+function openModal(html,wide){ const w=document.createElement('div'); w.className='modal-backdrop'; w.innerHTML='<div class="modal'+(wide?' wide':'')+'">'+html+'</div>'; w.addEventListener('click',e=>{if(e.target===w)closeModal();}); $('#modal-root').appendChild(w); return w; }
+function closeModal(){ $('#modal-root').innerHTML=''; }
+function unreadCount(){ return DB.notifications.filter(n=>n.corp===DB.acting&&!n.read).length; }
+
+// ============================================================
+//  Root render: login gate → portal
+// ============================================================
+function renderApp(){
+  if(!SESSION){ applyTheme(LOGIN.corp?getEntity(LOGIN.corp):null); renderLogin(); return; }
+  if(SESSION.kind==='nbbl'){ applyTheme(NBBL); renderNBBL(); return; }
+  DB.acting=SESSION.id; applyTheme(getEntity(SESSION.id)); renderShell();
+  if(!TOUR_OFFERED){ TOUR_OFFERED=true; setTimeout(offerTour,650); }
+}
+
+// ---------- LOGIN / PORTAL PICKER ----------
+function renderLogin(){
+  if(LOGIN.stage==='pick'){
+    root.innerHTML=`
+    <div class="login-wrap"><div class="login-inner">
+      <div class="login-head"><div class="mark">e₹</div><h1>ECCR — E-Cheque Clearing &amp; Registry</h1>
+        <p>Select a corporate net-banking portal to log into. Each corporate operates in its own bank portal window.</p></div>
+      <div class="portal-pick">
+        ${corpIds().map(cid=>{ const c=DB.corporates[cid],b=BANK_THEME[c.bank],a=DB.accounts[cid];
+          return `<div class="portal-card" data-corp="${cid}" style="--pc:${b.accent2}">
+            <div class="bhead"><div class="blogo" style="background:linear-gradient(135deg,${b.accent},${b.accent2})">${b.logo}</div>
+              <div><h3>${esc(b.name)}</h3><div class="bsub">Corporate NetBanking</div></div></div>
+            <div style="margin-top:12px">
+              <div class="prow"><span class="k">Corporate</span><span>${esc(c.name)}</span></div>
+              <div class="prow"><span class="k">Authorised user</span><span>${esc(c.user)}</span></div>
+              <div class="prow"><span class="k">Account</span><span class="mono">XXXX${a.no.slice(-4)}</span></div>
+            </div>
+            <div class="go">Log in →</div></div>`;
+        }).join('')}
+      </div>
+      <div class="op-divider">Operator access</div>
+      <div class="portal-card nbbl-card" data-corp="nbbl" style="--pc:${NBBL.accent2}">
+        <div class="bhead">${nbblMark(38)}<div><h3>ECCR Clearing Portal</h3><div class="bsub">Neutral operator · CTS Central Registry · Powered by NBBL</div></div></div>
+        <div style="margin-top:12px">
+          <div class="prow"><span class="k">Role</span><span>${esc(NBBL.role)}</span></div>
+          <div class="prow"><span class="k">Access</span><span>CTS Central Registry &amp; clearing oversight (read-only)</span></div>
+        </div>
+        <div class="go">Enter operator portal →</div></div>
+      <div class="secure-row">🔒 Simulated secure login · no real credentials, no server</div>
+    </div></div>`;
+    root.querySelectorAll('.portal-card').forEach(el=>el.addEventListener('click',()=>{ LOGIN={stage:'cred',corp:el.dataset.corp,otp:null}; applyTheme(getEntity(LOGIN.corp)); renderLogin(); }));
+    return;
+  }
+  const e=getEntity(LOGIN.corp);
+  if(LOGIN.stage==='cred'){
+    root.innerHTML=`
+    <div class="login-wrap"><div class="login-card">
+      <div class="lc-top" style="background:linear-gradient(135deg,${e.accent},${e.accent2})">
+        ${LOGIN.corp==='nbbl'?nbblChip(20):'<div class="blogo">'+esc(e.logo)+'</div>'}<div><h3>${esc(e.portal)}</h3><div class="s">${LOGIN.corp==='nbbl'?'Operator':'Corporate'} login · step 1 of 2</div></div></div>
+      <div class="lc-body">
+        <div class="login-steps"><div class="s on"></div><div class="s"></div></div>
+        <label>${LOGIN.corp==='nbbl'?'Operator ID':'Corporate Customer ID'}</label><input id="custId" value="${esc(e.custId)}" />
+        <label>Password</label><input id="pass" type="password" value="${esc(e.pass)}" />
+        <div class="cred-hint">Demo credentials pre-filled. ${LOGIN.corp==='nbbl'?'Operator ID':'Customer ID'} <b>${esc(e.custId)}</b> · password <b>${esc(e.pass)}</b>.</div>
+        <button class="btn primary block" id="toOtp" style="margin-top:18px">Proceed to OTP / MFA →</button>
+        <button class="back-link" id="back">← Choose a different portal</button>
+        <div class="secure-row">🔒 2-factor authentication required</div>
+      </div></div></div>`;
+    $('#back').addEventListener('click',()=>{ LOGIN={stage:'pick',corp:null,otp:null}; applyTheme(null); renderLogin(); });
+    $('#toOtp').addEventListener('click',()=>{
+      if($('#pass').value!==e.pass) return toast('Incorrect password','bad');
+      LOGIN.otp=String(Math.floor(100000+Math.random()*900000)); LOGIN.stage='otp'; renderLogin();
+    });
+    return;
+  }
+  root.innerHTML=`
+  <div class="login-wrap"><div class="login-card">
+    <div class="lc-top" style="background:linear-gradient(135deg,${e.accent},${e.accent2})">
+      <div class="blogo">${e.logo}</div><div><h3>${esc(e.portal)}</h3><div class="s">Two-factor authentication · step 2 of 2</div></div></div>
+    <div class="lc-body">
+      <div class="login-steps"><div class="s on"></div><div class="s on"></div></div>
+      <div class="otp-box"><div class="lead">📩 OTP sent to registered mobile / email (simulated)</div><div class="otp-code">${LOGIN.otp}</div></div>
+      <label>Enter OTP</label><input id="otpIn" class="mono" inputmode="numeric" maxlength="6" value="${LOGIN.otp}" />
+      <button class="btn primary block" id="doLogin" style="margin-top:18px">Verify &amp; enter portal</button>
+      <button class="back-link" id="back">← Back</button>
+      <div class="secure-row">🔒 Logging in as ${esc(e.user)} · ${esc(e.name)}</div>
+    </div></div></div>`;
+  $('#back').addEventListener('click',()=>{ LOGIN.stage='cred'; renderLogin(); });
+  $('#doLogin').addEventListener('click',()=>{
+    if($('#otpIn').value.trim()!==LOGIN.otp) return toast('Incorrect OTP','bad');
+    if(LOGIN.corp==='nbbl'){ SESSION={kind:'nbbl'}; DB.acting=null; NBBL_VIEW='cts'; }
+    else { SESSION={kind:'corp',id:LOGIN.corp}; DB.acting=LOGIN.corp; VIEW='dashboard'; }
+    toast('Signed in — '+e.portal,'ok'); renderApp();
+  });
+}
+function logout(){ SESSION=null; DB.acting=null; LOGIN={stage:'pick',corp:null,otp:null}; VIEW='dashboard'; NBBL_VIEW='cts'; closeModal(); renderApp(); }
+
+// ---------- CORPORATE PORTAL SHELL ----------
+const NAV=[
+  {id:'dashboard',label:'Dashboard',ic:'▤'},
+  {id:'issue',label:'Issue E-Cheque',ic:'✎'},
+  {id:'outbox',label:'Issued (Outbound)',ic:'↗'},
+  {id:'inbox',label:'Receive / Inbound',ic:'↘'},
+  {id:'settlement',label:'CTS Settlement',ic:'⇄'},
+  {id:'notifications',label:'Notifications',ic:'◔'},
+];
+function renderShell(){
+  const c=actingCorp(), b=BANK_THEME[c.bank];
+  root.innerHTML=`
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><div class="logo" style="background:linear-gradient(135deg,${b.accent},${b.accent2})">${b.logo}</div><div><h1>ECCR</h1><div class="sub">E-Cheque Registry</div></div></div>
+      <div class="portal-tag">🔐 ${esc(b.name)} · Corporate NetBanking</div>
+      <nav id="nav"></nav>
+      <div class="spacer"></div>
+      <div class="who"><b>${esc(c.name)}</b><span style="color:var(--muted)">${esc(c.user)} · ${esc(c.role)}</span></div>
+      <button class="nav-item" id="tourBtn" style="margin-top:6px"><span class="ic">🎯</span> Guided tour</button>
+      <button class="nav-item" id="switchBtn"><span class="ic">⇆</span> Switch portal</button>
+      <button class="nav-item" id="resetBtn"><span class="ic">⟲</span> Reset demo</button>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>`;
+  $('#tourBtn').addEventListener('click',startTour);
+  $('#switchBtn').addEventListener('click',logout);
+  $('#resetBtn').addEventListener('click',()=>{ DB=freshDB(); logout(); toast('Demo reset'); });
+  buildNav(); setView(VIEW);
+}
+function buildNav(){
+  $('#nav').innerHTML=NAV.map(n=>`<button class="nav-item ${n.id===VIEW?'active':''}" data-view="${n.id}"><span class="ic">${n.ic}</span> ${n.label}${n.id==='notifications'&&unreadCount()?`<span class="nav-badge">${unreadCount()}</span>`:''}</button>`).join('');
+  $('#nav').querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+}
+function setView(v){ VIEW=v; buildNav(); ({dashboard:viewDashboard,issue:viewIssue,outbox:viewOutbox,inbox:viewInbox,settlement:viewSettlement,notifications:viewNotifications}[v]||viewDashboard)(); }
+
+// ---------- NBBL OPERATOR PORTAL SHELL ----------
+const NBBL_NAV=[
+  {id:'cts',label:'CTS Central Registry',ic:'🏛'},
+  {id:'oversight',label:'Clearing Oversight',ic:'⇄'},
+];
+function renderNBBL(){
+  root.innerHTML=`
+  <div class="app">
+    <aside class="side">
+      <div class="brand" style="flex-direction:column;align-items:flex-start;gap:5px;margin-bottom:10px">${nbblMark(30)}<div class="sub">ECCR Clearing Portal · Neutral</div></div>
+      <div class="portal-tag">🏛 ${esc(NBBL.portal)}</div>
+      <nav id="nav"></nav>
+      <div class="spacer"></div>
+      <div class="who"><b>${esc(NBBL.name)}</b><span style="color:var(--muted)">${esc(NBBL.user)} · ${esc(NBBL.role)}</span></div>
+      <button class="nav-item" id="switchBtn" style="margin-top:6px"><span class="ic">⇆</span> Switch portal</button>
+      <button class="nav-item" id="resetBtn"><span class="ic">⟲</span> Reset demo</button>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>`;
+  $('#switchBtn').addEventListener('click',logout);
+  $('#resetBtn').addEventListener('click',()=>{ DB=freshDB(); logout(); toast('Demo reset'); });
+  buildNBBLNav(); setNBBLView(NBBL_VIEW);
+}
+function buildNBBLNav(){
+  $('#nav').innerHTML=NBBL_NAV.map(n=>`<button class="nav-item ${n.id===NBBL_VIEW?'active':''}" data-view="${n.id}"><span class="ic">${n.ic}</span> ${n.label}</button>`).join('');
+  $('#nav').querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>setNBBLView(b.dataset.view)));
+}
+function setNBBLView(v){ NBBL_VIEW=v; buildNBBLNav(); ({cts:viewCTS,oversight:viewOversight}[v]||viewCTS)(); }
+
+// ============================================================
+//  Dashboard (corporate)
+// ============================================================
+function viewDashboard(){
+  const cid=DB.acting;
+  const out=DB.instruments.filter(i=>i.issuer===cid);
+  const inb=DB.instruments.filter(i=>i.payee===cid);
+  const acct=DB.accounts[cid];
+  const bd=businessDate();
+  const daysTo=(d)=>Math.round((new Date(d+'T00:00:00')-new Date(bd+'T00:00:00'))/86400000);
+  const sum=(rows,st)=>rows.filter(r=>st.includes(r.status)).reduce((s,r)=>s+r.amount,0);
+  const upDeb=out.filter(i=>['ISSUED','RECEIVED','IN_CLEARING'].includes(i.status));
+  const upCred=inb.filter(i=>i.status==='IN_CLEARING');
+  const rowsD=upDeb.length?upDeb.map(i=>`<tr class="clickable" data-id="${i.id}"><td class="token">${esc(i.token)}</td><td>${esc(i.payeeName)}</td><td class="amt">${RUPEE(i.amount)}</td><td>${fmtDate(i.chequeDate)}</td><td>${daysTo(i.chequeDate)<=0?'due':daysTo(i.chequeDate)+'d'}</td><td>${statusBadge(i.status)}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">No upcoming debits</td></tr>`;
+  const rowsC=upCred.length?upCred.map(i=>`<tr class="clickable" data-id="${i.id}"><td class="token">${esc(i.token)}</td><td>${esc(DB.corporates[i.issuer].name)}</td><td class="amt">${RUPEE(i.amount)}</td><td>${fmtDate(i.chequeDate)}</td><td>${daysTo(i.chequeDate)<=0?'due':daysTo(i.chequeDate)+'d'}</td><td>${statusBadge(i.status)}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">No scheduled credits yet</td></tr>`;
+  $('#main').innerHTML=`
+    <div class="topbar"><div class="title"><h2>Dashboard</h2><p>${esc(DB.corporates[cid].name)} · overview of issued and received e-cheques</p></div>
+      <div class="clock-pill">📅 Business date&nbsp;<b>${fmtDate(bd)}</b></div></div>
+    <div class="grid cols-3">
+      <div class="card stat"><div class="k">${esc(acct.bank)}</div><div class="v">${RUPEE(acct.balance)}</div><div class="sub mono">A/c XXXX${acct.no.slice(-4)} · ${esc(acct.ifsc)}</div>
+        <button class="btn sm ghost" id="stmtBtn" style="margin-top:12px">📄 View transactions</button></div>
+      <div class="card stat blue"><div class="k">Outbound pending</div><div class="v">${RUPEE(sum(out,['DRAFT','ISSUED','RECEIVED','IN_CLEARING']))}</div><div class="sub">${out.length} issued · settled ${RUPEE(sum(out,['SETTLED']))}</div></div>
+      <div class="card stat green"><div class="k">Inbound expected</div><div class="v">${RUPEE(sum(inb,['ISSUED','RECEIVED','IN_CLEARING']))}</div><div class="sub">${inb.length} received · credited ${RUPEE(sum(inb,['SETTLED']))}</div></div>
+    </div>
+    <div class="section-title"><h3>Upcoming debits — countdown to debit</h3><button class="btn sm ghost" data-goto="issue">+ Issue e-cheque</button></div>
+    <div class="card" style="padding:4px 6px"><table><thead><tr><th>Token ID</th><th>Payee</th><th>Amount</th><th>Cheque date</th><th>Days</th><th>Status</th></tr></thead><tbody>${rowsD}</tbody></table></div>
+    <div class="section-title"><h3>Upcoming credits — in clearing (via CTS feed)</h3><button class="btn sm ghost" data-goto="inbox">Receive e-cheque</button></div>
+    <div class="card" style="padding:4px 6px"><table><thead><tr><th>Token ID</th><th>From</th><th>Amount</th><th>Credit date</th><th>Days</th><th>Status</th></tr></thead><tbody>${rowsC}</tbody></table></div>`;
+  $('#stmtBtn').addEventListener('click',()=>openStatement(cid));
+  $('#main').querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>openInstrument(tr.dataset.id)));
+  $('#main').querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.goto)));
+}
+
+// ---------- Account statement (line-item) ----------
+function openStatement(cid){
+  const acct=DB.accounts[cid], c=DB.corporates[cid];
+  const txns=[];
+  DB.instruments.forEach(i=>{
+    if(i.status==='SETTLED'){
+      if(i.issuer===cid) txns.push({at:i.settledAt||i.chequeDate,type:'DR',amount:i.amount,desc:'E-Cheque paid to '+i.payeeName,ref:i.clearingRef,token:i.token});
+      if(i.payee===cid)  txns.push({at:i.settledAt,type:'CR',amount:i.amount,desc:'E-Cheque received from '+DB.corporates[i.issuer].name,ref:i.clearingRef,token:i.token});
+    }
+  });
+  txns.sort((a,b)=> new Date(a.at)-new Date(b.at));
+  let bal=acct.opening;
+  const lines=txns.map(t=>{ bal += (t.type==='CR'? t.amount : -t.amount);
+    return `<tr><td style="white-space:nowrap">${fmtTime(t.at)}</td>
+      <td>${esc(t.desc)}<div class="token">${esc(t.token)}</div></td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${esc(t.ref||'—')}</td>
+      <td class="dr">${t.type==='DR'?RUPEE(t.amount):''}</td>
+      <td class="cr">${t.type==='CR'?RUPEE(t.amount):''}</td>
+      <td class="amt">${RUPEE(bal)}</td></tr>`; }).join('');
+  const scheduled=DB.instruments.filter(i=>i.status==='IN_CLEARING'&&(i.issuer===cid||i.payee===cid));
+  const memo=scheduled.length?`<div class="memo"><b>In clearing (memo — not yet in balance, clears on the cheque date):</b><br>${scheduled.map(i=>`${esc(i.token)} · ${i.issuer===cid?'debit to '+esc(i.payeeName):'credit from '+esc(DB.corporates[i.issuer].name)} · ${RUPEE(i.amount)} · clears ${fmtDate(i.chequeDate)}`).join('<br>')}</div>`:'';
+  openModal(`
+    <div class="mhead"><h3>Account statement</h3><button class="x" id="close">×</button></div>
+    <div class="mbody">
+      <div class="stmt-head"><div><div style="color:var(--muted);font-size:12px">${esc(acct.bank)} · A/c ${esc(acct.no)} · ${esc(acct.ifsc)}</div><div style="font-size:12.5px;color:var(--muted)">${esc(c.name)} · ${esc(c.user)}</div></div>
+        <div style="text-align:right"><div style="color:var(--muted);font-size:11px">Available balance</div><div class="bal">${RUPEE(acct.balance)}</div></div></div>
+      <div class="kv"><span class="k">Opening balance</span><span class="amt">${RUPEE(acct.opening)}</span></div>
+      <table style="margin-top:6px"><thead><tr><th>Date</th><th>Description</th><th>Ref</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
+      <tbody>${lines||`<tr><td colspan="6" class="empty">No cleared transactions yet. Settled e-cheques appear here as line items.</td></tr>`}</tbody></table>
+      <div class="kv" style="margin-top:6px"><span class="k">Closing (available) balance</span><span class="amt">${RUPEE(acct.balance)}</span></div>
+      ${memo}
+    </div>`,true);
+  $('#close').addEventListener('click',closeModal);
+}
+
+// ---------- Low-balance alert on issue ----------
+function warnLowBalance(amount,balance,onProceed){
+  const w=openModal(`
+    <div class="mhead"><h3>⚠ Amount exceeds available balance</h3><button class="x" id="wlx">×</button></div>
+    <div class="mbody">
+      <div class="err" style="margin-top:0">The e-cheque amount <b>${RUPEE(amount)}</b> is higher than the available balance <b>${RUPEE(balance)}</b> in this account — short by <b>${RUPEE(amount-balance)}</b>.</div>
+      <p style="color:var(--muted);font-size:13px">This is a post-dated e-cheque, so you can still issue it now — but it may be <b>returned unpaid</b> by CTS on the cheque date unless the account is funded in time. Please ensure sufficient balance before the cheque date.</p>
+      <div class="pill-row"><button class="btn ghost" id="wlCancel">Cancel</button><button class="btn primary" id="wlGo">Proceed &amp; register anyway</button></div>
+    </div>`);
+  $('#wlx',w).addEventListener('click',closeModal);
+  $('#wlCancel',w).addEventListener('click',closeModal);
+  $('#wlGo',w).addEventListener('click',()=>{ closeModal(); onProceed(); });
+}
+
+// ============================================================
+//  Issue (debit journey)
+// ============================================================
+let ISSUE_MODE='single';
+function viewIssue(){
+  $('#main').innerHTML=`
+    <div class="topbar"><div class="title"><h2>Issue E-Cheque</h2><p>Create one e-cheque or upload a bulk batch — every instrument registers with the CTS Central System (RBI · NBBL)</p></div>
+      <span class="nbbl-pill">⚙ Powered by ${nbblMarkC(18)}</span></div>
+    <div class="iseg" id="issueSeg">
+      <button class="seg-btn ${ISSUE_MODE==='single'?'active':''}" data-mode="single">✍&nbsp; Single e-cheque</button>
+      <button class="seg-btn ${ISSUE_MODE==='bulk'?'active':''}" data-mode="bulk">▦&nbsp; Bulk upload</button>
+    </div>
+    <div id="issueBody"></div>`;
+  $('#issueSeg').querySelectorAll('.seg-btn').forEach(b=>b.addEventListener('click',()=>{ if(ISSUE_MODE===b.dataset.mode)return; ISSUE_MODE=b.dataset.mode; viewIssue(); }));
+  (ISSUE_MODE==='bulk'?renderBulkIssue:renderSingleIssue)();
+}
+function renderSingleIssue(){
+  const cid=DB.acting, acct=DB.accounts[cid];
+  const others=corpIds().filter(x=>x!==cid);
+  const bd=businessDate();
+  $('#issueBody').innerHTML=`
+    <div class="journey">${['Initiate','Enter details','Generate','Register w/ CTS','Authorize &amp; issue','Issued'].map((s,i)=>`<span class="step ${i===0?'active':''}"><span class="n">${i+1}</span>${s}</span>`).join('')}</div>
+    <div class="grid cols-2" style="margin-top:16px;align-items:start">
+      <div class="card"><h3>E-Cheque details</h3><div class="card-sub">CTS-compliant input &amp; validation</div>
+        <div id="issueForm">
+          <label>Debit from account</label>
+          <input value="${esc(acct.bank)} · ${esc(acct.no)} — bal ${RUPEE(acct.balance)}" disabled />
+          <label>Payee corporate (registered)</label>
+          <select id="payeeCorp">${others.map(o=>`<option value="${o}">${esc(DB.corporates[o].name)} · ${esc(BANK_THEME[DB.corporates[o].bank].name)}</option>`).join('')}</select>
+          <div class="hint">Once issued, the CTS Central System pushes the feed to the payee's bank portal.</div>
+          <label style="display:flex;align-items:center;gap:8px;margin:12px 0 0;font-weight:600;color:var(--ink)"><input type="checkbox" id="bearerChk" style="width:auto" /> Payable to bearer — any holder of the Token ID can claim it</label>
+          <div class="hint">Open / bearer instrument: leave the payee unnamed and share the Token ID with the intended holder. Funds still credit only into a verified account after OTP — single-use claim, no anonymous cash-out.</div>
+          <div class="form-grid" style="margin-top:4px">
+            <div class="full"><label>Payee name</label><input id="payeeName" value="${esc(DB.corporates[others[0]].name)}" /></div>
+            <div><label>Amount (₹)</label><input id="amount" type="number" step="0.01" min="1" placeholder="0.00" /></div>
+            <div><label>Cheque date (post-dated)</label><input id="chequeDate" type="date" min="${bd}" value="${bd}" /></div>
+            <div><label>Invoice ref</label><input id="invoiceRef" placeholder="INV-2026-0042" /></div>
+            <div><label>Remarks</label><input id="remarks" placeholder="Purpose / narration" /></div>
+          </div>
+          <div id="balWarn"></div>
+          <button class="btn primary block" style="margin-top:18px" type="button" id="genBtn">Generate &amp; register with CTS</button>
+        </div>
+      </div>
+      <div class="card"><h3>Live preview</h3><div class="card-sub">Digital e-cheque image</div>
+        <div class="cheque" id="preview"></div>
+        <div class="inline-note" style="margin-top:14px">On generate, ECCR mints a unique <b>Token ID</b>, assigns a CTS cheque number, and registers the instrument in the <b>CTS Central System</b> (governed by RBI, operated by NBBL). You then authorize &amp; issue with OTP or M-PIN — making it a legally valid negotiable instrument under the NI Act.</div>
+        <div class="powered">⚙ Powered by ${nbblMarkC(20)} <span style="margin-left:4px">· NBBL Bharat BillPay Ltd.</span></div>
+      </div>
+    </div>`;
+  const prev=()=>{ const amt=Number($('#amount').value||0).toLocaleString('en-IN',{minimumFractionDigits:2}); $('#preview').innerHTML=`
+    <div class="ct"><div><div class="brandline">${esc(DB.corporates[cid].name)}</div><div class="microtext">ECCR • E-CHEQUE • CTS 2010</div></div>
+    <div style="text-align:right;font-size:11px;color:var(--muted)">Date<br><b style="color:var(--ink)">${fmtDate($('#chequeDate').value)}</b></div></div>
+    <div class="payline">Pay: ${$('#bearerChk')&&$('#bearerChk').checked?'<span style="color:var(--amber)">Bearer — holder of Token ID</span>':esc($('#payeeName').value||'—')}</div>
+    <div class="row"><span>Rupees</span><span class="amountbox">₹ ${amt}</span></div>
+    <div class="row"><span class="mono" style="color:var(--muted)">${esc(acct.bank)} · ${esc(acct.no)}</span><span style="color:var(--muted)">${$('#bearerChk')&&$('#bearerChk').checked?'Bearer':'A/C Payee'}</span></div>`; };
+  const updateWarn=()=>{ const a=Math.round(Number($('#amount').value||0)*100); const el=$('#balWarn'); if(!el)return;
+    el.innerHTML=(a>acct.balance)?`<div class="err" style="margin-top:14px">⚠ This amount exceeds your available balance of <b>${RUPEE(acct.balance)}</b> (short by ${RUPEE(a-acct.balance)}). The e-cheque may be returned unpaid by CTS on the cheque date unless the account is funded.</div>`:''; };
+  const syncBearer=()=>{ const b=$('#bearerChk').checked; $('#payeeCorp').disabled=b; $('#payeeName').disabled=b; if(b){$('#payeeName').value='Bearer (holder of Token ID)';} else if($('#payeeName').value==='Bearer (holder of Token ID)'){$('#payeeName').value=DB.corporates[$('#payeeCorp').value].name;} prev(); };
+  $('#bearerChk').addEventListener('change',syncBearer);
+  $('#payeeCorp').addEventListener('change',()=>{ if(!$('#bearerChk').checked)$('#payeeName').value=DB.corporates[$('#payeeCorp').value].name; prev(); });
+  ['#payeeName','#amount','#chequeDate'].forEach(s=>$(s).addEventListener('input',prev));
+  $('#amount').addEventListener('input',updateWarn); prev();
+  $('#genBtn').addEventListener('click',()=>{
+    const amount=Math.round(Number($('#amount').value)*100);
+    if(!(amount>0)) return toast('Enter a valid amount','bad');
+    if($('#chequeDate').value<bd) return toast('Cheque date must be today or later','bad');
+    const bearer=$('#bearerChk').checked;
+    const oid=bearer?null:$('#payeeCorp').value;
+    const register=()=>{
+      const inst={id:uid('i'),token:mintToken(),chequeNo:chequeNo(),issuer:cid,payee:null,bearer,payeeName:bearer?'Bearer (holder of Token ID)':$('#payeeName').value.trim(),payeeCorp:oid,amount,chequeDate:$('#chequeDate').value,invoiceRef:$('#invoiceRef').value.trim(),remarks:$('#remarks').value.trim(),status:'DRAFT',signature:null,createdAt:now(),trail:[]};
+      addTrail(inst,'REGISTERED','Tokenized & registered in CTS Central System (RBI · NBBL), cheque no '+inst.chequeNo+(bearer?' · PAYABLE TO BEARER':''));
+      DB.instruments.push(inst);
+      toast('Registered with CTS — token '+inst.token,'ok');
+      openInstrument(inst.id,{justCreated:true});
+    };
+    if(amount>acct.balance) warnLowBalance(amount,acct.balance,register);
+    else register();
+  });
+}
+
+// ============================================================
+//  Outbox
+// ============================================================
+function viewOutbox(){
+  const rows=DB.instruments.filter(i=>i.issuer===DB.acting);
+  $('#main').innerHTML=`
+    <div class="topbar"><div class="title"><h2>Issued E-Cheques (Outbound)</h2><p>All e-cheques your corporate has issued</p></div>
+      <button class="btn primary sm" data-goto="issue">+ Issue e-cheque</button></div>
+    <div class="card" style="padding:4px 6px"><table><thead><tr><th>Token ID</th><th>Payee</th><th>Amount</th><th>Cheque date</th><th>Status</th><th></th></tr></thead>
+    <tbody>${rows.length?rows.map(i=>`<tr class="clickable" data-id="${i.id}"><td class="token">${esc(i.token)}</td><td>${esc(i.payeeName)}</td><td class="amt">${RUPEE(i.amount)}</td><td>${fmtDate(i.chequeDate)}</td><td>${statusBadge(i.status)}</td><td style="text-align:right">${['ISSUED','RECEIVED','IN_CLEARING','SETTLED'].includes(i.status)?`<button class="btn sm ghost" data-share="${i.id}">📤 Share</button>`:''}</td></tr>`).join(''):`<tr><td colspan="6" class="empty">No e-cheques issued yet.</td></tr>`}</tbody></table></div>`;
+  $('#main').querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>openInstrument(tr.dataset.id)));
+  $('#main').querySelectorAll('[data-share]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); openShare(b.dataset.share); }));
+  $('#main').querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.goto)));
+}
+
+// ============================================================
+//  Bulk Issuance (bank-format file / ERP upload)
+// ============================================================
+const BULK_MODES={
+  CHEQUE :{label:'Cheque',    color:'#3b53d6', kind:'physical'},
+  ECHEQUE:{label:'E-Cheque',  color:'#1b2a6b', kind:'physical'},
+  DD     :{label:'Demand Draft',color:'#0d5c63', kind:'physical'},
+  NEFT   :{label:'NEFT',      color:'#1f7a4d', kind:'electronic'},
+  RTGS   :{label:'RTGS',      color:'#7a3ea8', kind:'electronic'},
+  IFT    :{label:'IFT',       color:'#b7791f', kind:'electronic'},
+};
+function modeChip(m){ const d=BULK_MODES[m]; return d?`<span class="mode-chip" style="background:${d.color}">${d.label}</span>`:`<span class="mode-chip" style="background:#8892a6">${esc(m||'?')}</span>`; }
+const BULK_COLS=['Sr No','Mode','Beneficiary Name','Beneficiary Account No','IFSC','Beneficiary Bank','Amount (INR)','Value/Cheque Date (YYYY-MM-DD)','Invoice/Ref No','Remarks','Email','Mobile'];
+
+// robust minimal CSV parser (handles quotes, commas, CRLF); skips blank & #-comment lines
+function parseCSV(text){
+  const rows=[]; let i=0, field='', row=[], inQ=false;
+  const pushF=()=>{ row.push(field); field=''; };
+  const pushR=()=>{ rows.push(row); row=[]; };
+  while(i<text.length){ const c=text[i];
+    if(inQ){ if(c==='"'){ if(text[i+1]==='"'){field+='"';i+=2;continue;} inQ=false;i++;continue;} field+=c;i++;continue; }
+    if(c==='"'){ inQ=true;i++;continue; }
+    if(c===','){ pushF();i++;continue; }
+    if(c==='\r'){ i++;continue; }
+    if(c==='\n'){ pushF();pushR();i++;continue; }
+    field+=c;i++;
+  }
+  if(field.length||row.length){ pushF();pushR(); }
+  return rows.filter(r=>!(r.length===1&&r[0].trim()==='')).filter(r=>!(r[0]||'').trim().startsWith('#'));
+}
+// map a header+rows matrix to normalized objects
+function rowsToObjects(matrix){
+  if(!matrix.length) return [];
+  const hdr=matrix[0].map(h=>String(h||'').toLowerCase().trim());
+  const find=(...keys)=>hdr.findIndex(h=>keys.some(k=>h.includes(k)));
+  const idx={ mode:find('mode','type','instrument'), name:find('benefic','payee','party','vendor'), acct:find('account'), ifsc:find('ifsc'), bank:find('bank'), amt:find('amount','amt','value (inr)'), date:find('date'), ref:find('invoice','ref'), rem:find('remark','narrat','purpose'), email:find('email'), mob:find('mobile','phone') };
+  const out=[];
+  for(let r=1;r<matrix.length;r++){ const c=matrix[r]; if(!c || c.every(x=>String(x||'').trim()==='')) continue;
+    const g=(k)=> idx[k]>=0 ? String(c[idx[k]]==null?'':c[idx[k]]).trim() : '';
+    out.push({ mode:g('mode').toUpperCase().replace(/[^A-Z]/g,''), name:g('name'), acct:g('acct'), ifsc:g('ifsc').toUpperCase(), bank:g('bank'), amtRaw:g('amt'), dateRaw:g('date'), ref:g('ref'), rem:g('rem'), email:g('email'), mob:g('mob') });
+  }
+  return out;
+}
+function toYMD(s){ if(!s) return ''; s=s.trim(); if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  let m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/); if(m){ let[_,d,mo,y]=m; if(y.length===2)y='20'+y; return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+  const dt=new Date(s); return isNaN(dt)?'':dt.toISOString().slice(0,10); }
+function matchCorp(name){ const n=(name||'').toLowerCase().replace(/[^a-z]/g,''); return corpIds().find(id=>{const cn=DB.corporates[id].name.toLowerCase().replace(/[^a-z]/g,''); return cn===n||cn.startsWith(n)||n.startsWith(cn);}); }
+
+// validate normalized rows -> attach {valid, error}
+function validateBulk(objs){
+  const bd=businessDate();
+  return objs.map((o,i)=>{ const errs=[]; const mode=o.mode; const md=BULK_MODES[mode];
+    if(!md) errs.push('Unknown mode');
+    if(!o.name) errs.push('Beneficiary required');
+    const paise=Math.round(parseFloat((o.amtRaw||'').replace(/[^0-9.]/g,''))*100);
+    if(!(paise>0)) errs.push('Invalid amount');
+    if(md && (md.kind==='electronic'||mode==='DD')){ if(!o.acct) errs.push('Account no required'); if(!o.ifsc) errs.push('IFSC required'); }
+    if(mode==='RTGS' && paise>0 && paise<20000000) errs.push('RTGS min ₹2,00,000');
+    const date=toYMD(o.dateRaw)|| bd;
+    return Object.assign({},o,{sr:i+1,mode,amount:paise>0?paise:0,date,valid:errs.length===0,error:errs.join('; ')});
+  });
+}
+
+// build the bank-format CSV template (as text)
+function bulkTemplateCSV(){
+  const bank=DB.accounts[DB.acting].bank;
+  const banner='# '+bank+' — Corporate Bulk Payment File · format v1.2 · '+DB.corporates[DB.acting].name;
+  const sample=[
+    ['1','ECHEQUE','Blue Ridge Logistics Ltd','000405001122','ICIC0000004','ICICI Bank','250000','', 'INV-2026-0042','Q2 logistics','ap@blueridgelog.example','+91 98330 55678'],
+    ['2','NEFT','Zenith Supplies Pvt Ltd','5011002233','HDFC0000451','HDFC Bank','48500','', 'PO-8841','Raw material',' ',' '],
+    ['3','RTGS','Meridian Pharma Pvt Ltd','918020034455667','UTIB0000789','Axis Bank','500000','', 'INV-556','Bulk order',' ',' '],
+    ['4','CHEQUE','Sunrise Textiles Ltd','','','','120000', new Date(Date.now()+5*864e5).toISOString().slice(0,10),'INV-9911','Security cheque',' ',' '],
+    ['5','DD','Everest Infra Pvt Ltd','520191098765','UBIN0553201','Union Bank of India','75000','', 'RFP-EMD-22','Tender EMD',' ',' '],
+  ];
+  const q=(v)=>{ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  return banner+'\n'+BULK_COLS.join(',')+'\n'+sample.map(r=>r.map(q).join(',')).join('\n')+'\n';
+}
+// simulated ERP export (matrix header+rows) for a chosen ERP
+function erpExport(erp){
+  const t=new Date(); const fut=(d)=>new Date(t.getTime()+d*864e5).toISOString().slice(0,10);
+  const rows=[
+    ['1','ECHEQUE','Blue Ridge Logistics Ltd','000405001122','ICIC0000004','ICICI Bank','325000',fut(3),'INV-2026-1180','Freight settlement','ap@blueridgelog.example','+91 98330 55678'],
+    ['2','ECHEQUE','Sunrise Textiles Ltd','30456789012','SBIN0000456','State Bank of India','180000',fut(7),'INV-2026-1181','Fabric supply','finance@sunrisetex.example',''],
+    ['3','NEFT','Zenith Supplies Pvt Ltd','5011002233','HDFC0000451','HDFC Bank','42750',fut(0),'PO-8841','Packaging',' ',' '],
+    ['4','RTGS','Meridian Pharma Pvt Ltd','918020034455667','UTIB0000789','Axis Bank','640000',fut(0),'INV-556','API purchase',' ',' '],
+    ['5','IFT','Aster Manufacturing (own — HDFC)','50200099887766','HDFC0000123','HDFC Bank','90000',fut(0),'IFT-OWN-12','Own-account sweep',' ',' '],
+    ['6','CHEQUE','Everest Infra Pvt Ltd','','','','150000',fut(10),'INV-9911','Milestone payment',' ',' '],
+    ['7','DD','Municipal Tender Cell','111000222333','SBIN0009090','State Bank of India','50000',fut(2),'RFP-EMD-77','Tender EMD',' ',' '],
+    ['8','NEFT','Vertex Facilities Services','620055443322','ICIC0000771','ICICI Bank','36900',fut(0),'FAC-Q2','Housekeeping',' ',' '],
+  ];
+  return [BULK_COLS, ...rows];
+}
+// lazy SheetJS loader (cdnjs) for .xlsx/.xls
+let _xlsxP=null;
+function ensureXLSX(){ if(window.XLSX) return Promise.resolve(window.XLSX); if(_xlsxP) return _xlsxP;
+  _xlsxP=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=()=>res(window.XLSX); s.onerror=()=>rej(new Error('load failed')); document.head.appendChild(s); });
+  return _xlsxP;
+}
+function downloadBlob(name,text,mime){ try{ const b=new Blob([text],{type:mime||'text/csv;charset=utf-8'}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{a.remove();URL.revokeObjectURL(u);},400); }catch(e){ toast('Download blocked in this viewer — open the standalone file to download','bad'); } }
+
+let BULK_STAGE=[]; // current validated rows awaiting processing
+function renderBulkIssue(){
+  const bank=DB.accounts[DB.acting].bank;
+  const recent=DB.batches.filter(b=>b.corp===DB.acting);
+  $('#issueBody').innerHTML=`
+    <div class="inline-note" style="margin-top:14px">Bulk mode accepts a mixed batch — cheque, e-cheque, DD and NEFT / RTGS / IFT in one bank-format file, or pulled straight from your ERP. E-cheque rows are tokenized and registered with the CTS Central System just like a single issue.</div>
+    <div class="journey" style="margin-top:14px">${['Get template','Upload / ERP','Validate','Authorize','Processed'].map((s,i)=>`<span class="step ${i===0?'active':''}"><span class="n">${i+1}</span>${s}</span>`).join('')}</div>
+    <div class="grid cols-3" style="margin-top:16px;align-items:start">
+      <div class="card"><h3>1 · Bank template</h3><div class="card-sub">${esc(bank)} corporate bulk-payment format (v1.2)</div>
+        <button class="btn ghost block" id="dlTpl">⬇ Download ${esc(bank)} template (.csv)</button>
+        <div class="hint">One file, mixed instruments. Column “Mode” accepts CHEQUE, ECHEQUE, DD, NEFT, RTGS, IFT.</div></div>
+      <div class="card"><h3>2 · Upload file</h3><div class="card-sub">Bank-format .csv or .xlsx</div>
+        <label class="bulk-drop" for="bulkFile">📄 <b>Choose a file</b><div class="hint" style="margin-top:4px">.csv works offline · .xlsx loads a parser</div></label>
+        <input id="bulkFile" type="file" accept=".csv,.xlsx,.xls" class="hidden" /></div>
+      <div class="card"><h3>3 · Import from ERP</h3><div class="card-sub">Pull the latest payment export</div>
+        <select id="erpSel"><option value="SAP S/4HANA">SAP S/4HANA</option><option value="Oracle Fusion">Oracle Fusion</option><option value="Tally Prime">Tally Prime</option><option value="MS Dynamics 365">MS Dynamics 365</option></select>
+        <button class="btn primary block" id="erpPull" style="margin-top:10px">⟲ Pull latest export</button>
+        <div class="hint">Simulated ERP connector for the demo.</div></div>
+    </div>
+    <div id="bulkResult"></div>
+    ${recent.length?`<div class="section-title"><h3>Recent batches</h3></div>
+    <div class="card" style="padding:4px 6px"><table><thead><tr><th>Batch ID</th><th>Source</th><th>Rows</th><th>Value</th><th>When</th></tr></thead>
+      <tbody>${recent.slice().reverse().map(b=>`<tr class="clickable" data-batch="${b.id}"><td class="token">${esc(b.id)}</td><td>${esc(b.source)}</td><td>${b.rows.length}</td><td class="amt">${RUPEE(b.total)}</td><td>${fmtTime(b.at)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+  $('#dlTpl').addEventListener('click',()=>downloadBlob(bank.replace(/\s+/g,'_')+'_Bulk_Payment_Template.csv',bulkTemplateCSV()));
+  $('#bulkFile').addEventListener('change',e=>handleBulkFile(e.target.files[0]));
+  $('#erpPull').addEventListener('click',()=>{ const erp=$('#erpSel').value; const rows=validateBulk(rowsToObjects(erpExport(erp))); BULK_STAGE=rows; renderBulkPreview('ERP: '+erp); toast('Pulled '+rows.length+' rows from '+erp,'ok'); });
+  $('#main').querySelectorAll('[data-batch]').forEach(tr=>tr.addEventListener('click',()=>openBatch(tr.dataset.batch)));
+}
+function handleBulkFile(file){
+  if(!file) return; const nm=file.name.toLowerCase();
+  if(nm.endsWith('.csv')){ const r=new FileReader(); r.onload=()=>{ const rows=validateBulk(rowsToObjects(parseCSV(r.result))); BULK_STAGE=rows; renderBulkPreview('Upload: '+file.name); }; r.readAsText(file); return; }
+  if(nm.endsWith('.xlsx')||nm.endsWith('.xls')){ toast('Loading .xlsx parser…');
+    ensureXLSX().then(XLSX=>{ const r=new FileReader(); r.onload=()=>{ const wb=XLSX.read(new Uint8Array(r.result),{type:'array'}); const ws=wb.Sheets[wb.SheetNames[0]]; const mat=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}); const rows=validateBulk(rowsToObjects(mat)); BULK_STAGE=rows; renderBulkPreview('Upload: '+file.name); }; r.readAsArrayBuffer(file); })
+    .catch(()=>toast('Could not load the .xlsx parser (offline?). Please upload the CSV template instead.','bad'));
+    return; }
+  toast('Unsupported file — use .csv or .xlsx','bad');
+}
+function renderBulkPreview(source){
+  const rows=BULK_STAGE; const valid=rows.filter(r=>r.valid); const errs=rows.length-valid.length;
+  const total=valid.reduce((s,r)=>s+r.amount,0);
+  const byMode={}; rows.forEach(r=>{ byMode[r.mode]=(byMode[r.mode]||0)+1; });
+  const modeChips=Object.keys(byMode).map(m=>`${modeChip(m)} <span style="font-size:11.5px;color:var(--muted)">×${byMode[m]}</span>`).join(' &nbsp; ');
+  const box=$('#bulkResult');
+  box.innerHTML=`
+    <div class="section-title"><h3>Preview &amp; validation <span style="color:var(--muted);font-weight:500;font-size:13px">· ${esc(source)}</span></h3></div>
+    <div class="bstat">
+      <div class="s"><div class="k">Rows</div><div class="v">${rows.length}</div></div>
+      <div class="s"><div class="k">Valid</div><div class="v" style="color:var(--green-600)">${valid.length}</div></div>
+      <div class="s"><div class="k">Errors</div><div class="v" style="color:var(--red)">${errs}</div></div>
+      <div class="s"><div class="k">Batch value</div><div class="v">${RUPEE(total)}</div></div>
+    </div>
+    <div style="margin:2px 0 10px">${modeChips}</div>
+    <div class="card scrollx" style="padding:4px 6px"><table><thead><tr><th>#</th><th>Mode</th><th>Beneficiary</th><th>Account · IFSC</th><th>Amount</th><th>Value/Cheque date</th><th>Ref</th><th>Validation</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr class="${r.valid?'':'rowerr'}"><td>${r.sr}</td><td>${modeChip(r.mode)}</td><td>${esc(r.name||'—')}</td><td class="mono" style="font-size:11px">${esc(r.acct||'—')}${r.ifsc?' · '+esc(r.ifsc):''}</td><td class="amt">${r.amount?RUPEE(r.amount):'—'}</td><td>${r.date?fmtDate(r.date):'—'}</td><td>${esc(r.ref||'—')}</td><td>${r.valid?'<span class="rowok">✓ Valid</span>':'<span class="rowbad">✗ '+esc(r.error)+'</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="pill-row">
+      <button class="btn primary" id="procBatch" ${valid.length?'':'disabled'}>Authorize &amp; process ${valid.length} instrument${valid.length===1?'':'s'}</button>
+      <button class="btn ghost" id="clearBatch">Clear</button>
+      <span class="hint" style="align-self:center">${errs?errs+' row(s) with errors will be skipped.':'All rows valid.'}</span>
+    </div>`;
+  $('#clearBatch').addEventListener('click',()=>{ BULK_STAGE=[]; $('#bulkResult').innerHTML=''; });
+  $('#procBatch').addEventListener('click',()=>{ if(!valid.length)return; requestAuthorization('Authorize bulk batch — '+valid.length+' instruments').then(()=>processBatch(source)).catch(()=>{}); });
+}
+function processBatch(source){
+  const valid=BULK_STAGE.filter(r=>r.valid); if(!valid.length) return;
+  closeModal();
+  const cid=DB.acting; const batchId='BULK'+new Date().toISOString().slice(2,10).replace(/-/g,'')+String(DB.batches.length+1).padStart(3,'0');
+  const out=[];
+  valid.forEach(r=>{
+    if(r.mode==='ECHEQUE'){
+      const oid=matchCorp(r.name)||null;
+      const inst={id:uid('i'),token:mintToken(),chequeNo:chequeNo(),issuer:cid,payee:null,bearer:false,payeeName:oid?DB.corporates[oid].name:r.name,payeeCorp:oid,amount:r.amount,chequeDate:r.date,invoiceRef:r.ref,remarks:(r.rem||'')+' · Bulk '+batchId,status:'ISSUED',signature:Array.from({length:16},()=>Math.floor(Math.random()*16).toString(16)).join('')+'…',createdAt:now(),issuedAt:now(),batchId,trail:[]};
+      addTrail(inst,'REGISTERED','Bulk-registered in CTS Central System (RBI · NBBL), cheque no '+inst.chequeNo+' · batch '+batchId);
+      addTrail(inst,'ISSUED','Authorized & issued via bulk batch '+batchId+' (NI Act); CTS pushes feed to payee bank');
+      DB.instruments.push(inst);
+      if(oid) notify(oid,'RECEIVED','SMS','New e-cheque received (CTS feed)','You received e-cheque '+inst.token+' for '+RUPEE(inst.amount)+' from '+DB.corporates[cid].name+' via CTS (bulk).',inst.token);
+      out.push(Object.assign({},r,{result:{status:'ISSUED (ECCR)',ref:inst.token}}));
+    } else if(r.mode==='CHEQUE'){
+      out.push(Object.assign({},r,{result:{status:'ISSUED — print & dispatch',ref:'CHQ'+chequeNo()}}));
+    } else if(r.mode==='DD'){
+      out.push(Object.assign({},r,{result:{status:'DD requested at branch',ref:'DD'+Math.floor(100000+Math.random()*899999)}}));
+    } else { // NEFT/RTGS/IFT
+      out.push(Object.assign({},r,{result:{status:'Sent to bank — '+r.mode,ref:'UTR'+Math.floor(1e11+Math.random()*9e11)}}));
+    }
+  });
+  const total=out.reduce((s,r)=>s+r.amount,0);
+  const batch={id:batchId,corp:cid,source,at:now(),rows:out,total};
+  DB.batches.push(batch);
+  const eCnt=out.filter(r=>r.mode==='ECHEQUE').length;
+  notify(cid,'BULK','IN_APP','Bulk batch processed',batchId+': '+out.length+' instruments ('+RUPEE(total)+') processed'+(eCnt?'; '+eCnt+' e-cheque(s) issued via ECCR':'')+'.',null);
+  BULK_STAGE=[]; buildNav(); toast('Batch '+batchId+' processed — '+out.length+' instruments','ok'); openBatch(batchId);
+}
+function openBatch(batchId){
+  const b=DB.batches.find(x=>x.id===batchId); if(!b) return;
+  const byMode={}; b.rows.forEach(r=>{byMode[r.mode]=(byMode[r.mode]||0)+1;});
+  const chips=Object.keys(byMode).map(m=>`${modeChip(m)} <span style="font-size:11.5px;color:var(--muted)">×${byMode[m]}</span>`).join(' &nbsp; ');
+  const rowsHtml=b.rows.map(r=>`<tr><td>${r.sr}</td><td>${modeChip(r.mode)}</td><td>${esc(r.name)}</td><td class="amt">${RUPEE(r.amount)}</td><td>${fmtDate(r.date)}</td><td>${esc(r.result.status)}</td><td class="mono" style="font-size:11px">${esc(r.result.ref)}</td></tr>`).join('');
+  const w=openModal(`
+    <div class="mhead"><h3>Batch ${esc(b.id)}</h3><button class="x" id="bx">×</button></div>
+    <div class="mbody">
+      <div class="kv"><span class="k">Source</span><span>${esc(b.source)}</span></div>
+      <div class="kv"><span class="k">Processed</span><span>${fmtTime(b.at)}</span></div>
+      <div class="kv"><span class="k">Instruments</span><span>${b.rows.length}</span></div>
+      <div class="kv"><span class="k">Total value</span><span class="amt">${RUPEE(b.total)}</span></div>
+      <div style="margin:10px 0">${chips}</div>
+      <div class="card scrollx" style="box-shadow:none;padding:4px 6px"><table><thead><tr><th>#</th><th>Mode</th><th>Beneficiary</th><th>Amount</th><th>Date</th><th>Status</th><th>Reference</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+      <div class="pill-row"><button class="btn primary" id="dlAck">⬇ Download acknowledgment (.csv)</button><button class="btn ghost" id="bclose">Close</button></div>
+      <div class="hint" style="margin-top:8px">E-cheque rows appear in Issued (Outbound) and the CTS Central Registry; NEFT/RTGS/IFT rows are instructed to the bank; cheque/DD rows are issued for print/dispatch.</div>
+    </div>`,true);
+  const ack=()=>{ const q=(v)=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    const lines=[['Batch',b.id],['Source',b.source],['Processed',b.at],[]].map(r=>r.map(q).join(','));
+    lines.push(['Sr','Mode','Beneficiary','Amount (INR)','Date','Status','Reference'].join(','));
+    b.rows.forEach(r=>lines.push([r.sr,r.mode,r.name,(r.amount/100).toFixed(2),r.date,r.result.status,r.result.ref].map(q).join(',')));
+    downloadBlob(b.id+'_acknowledgment.csv',lines.join('\n')); };
+  $('#bx',w).addEventListener('click',closeModal); $('#bclose',w).addEventListener('click',closeModal); $('#dlAck',w).addEventListener('click',ack);
+}
+
+// ---------- Share issued e-cheque (SMS / Email) ----------
+function shareSmsText(i){ return bankOf(i.issuer)+': E-Cheque '+i.token+' of '+RUPEE(i.amount)+' issued by '+DB.corporates[i.issuer].name+'. Verify on ECCR.'; }
+function openShare(id){
+  const i=DB.instruments.find(x=>x.id===id); if(!i)return;
+  const issuerBank=bankOf(i.issuer), ben=i.payeeCorp?DB.corporates[i.payeeCorp]:null;
+  const smsText=shareSmsText(i);
+  const details=[['Token ID',i.token],['Cheque no',i.chequeNo],['Issuer',DB.corporates[i.issuer].name+' · '+issuerBank],['Payee',i.payeeName+(ben?' · '+BANK_THEME[ben.bank].name:' · Bearer')],['Amount',RUPEE(i.amount)],['Cheque date',fmtDate(i.chequeDate)],i.invoiceRef?['Invoice ref',i.invoiceRef]:null,i.remarks?['Remarks',i.remarks]:null,['Status',i.status],i.signature?['Signature',i.signature]:null].filter(Boolean);
+  const emailKvs=details.map(d=>`<div class="kv"><span class="k">${esc(d[0])}</span><span class="mono" style="font-size:12px">${esc(d[1])}</span></div>`).join('');
+  const w=openModal(`
+    <div class="mhead"><h3>Share e-cheque ${esc(i.token)}</h3><button class="x" id="shx">×</button></div>
+    <div class="mbody">
+      <p class="card-sub" style="margin-top:0">Sent by <b>${esc(issuerBank)}</b> (issuer's bank). SMS carries only the <b>token, amount &amp; issuer name</b>; email carries the <b>full e-cheque details</b>.</p>
+      <div class="grid cols-2" style="align-items:start">
+        <div><div class="chan" style="display:inline-block;margin-bottom:6px">SMS · short</div><div style="font-size:12.6px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:11px">${esc(smsText)}</div></div>
+        <div><div class="chan" style="display:inline-block;margin-bottom:6px">Email · full details</div><div style="border:1px solid var(--line);border-radius:9px;padding:6px 12px">${emailKvs}</div></div>
+      </div>
+      ${ben?`<div class="section-title" style="margin:18px 0 10px"><h3 style="font-size:14px">Send to beneficiary (on file)</h3></div>
+      <div class="card" style="box-shadow:none">
+        <div class="kv"><span class="k">Beneficiary</span><span>${esc(ben.name)} · ${esc(ben.user)}</span></div>
+        <div class="kv"><span class="k">Mobile</span><span class="mono">${esc(ben.mobile)}</span></div>
+        <div class="kv"><span class="k">Email</span><span class="mono">${esc(ben.email)}</span></div>
+        <div class="pill-row" style="align-items:center">
+          <label style="display:flex;align-items:center;gap:7px;margin:0"><input type="checkbox" id="bSms" checked style="width:auto"> SMS</label>
+          <label style="display:flex;align-items:center;gap:7px;margin:0"><input type="checkbox" id="bEmail" checked style="width:auto"> Email</label>
+          <button class="btn primary sm" id="shareBen">Share with beneficiary</button>
+        </div>
+      </div>`:`<div class="inline-note" style="margin:16px 0 4px;background:var(--amber-050);border-color:#f0dfb0;color:var(--amber)">🎫 <b>Bearer instrument.</b> There is no payee on file — share the Token ID with the intended holder. Whoever holds it can claim it into their own verified account.</div>`}
+      <div class="op-divider">${ben?'or share with someone else':'share the Token ID with the holder'}</div>
+      <div class="card" style="box-shadow:none">
+        <div class="form-grid">
+          <div><label>Mobile number</label><input id="oMobile" placeholder="+91 …" /></div>
+          <div><label>Email id</label><input id="oEmail" type="email" placeholder="name@company.com" /></div>
+        </div>
+        <div class="hint">SMS → the mobile (token, amount &amp; issuer). Email → the address (full e-cheque details).</div>
+        <button class="btn primary sm" id="shareOther" style="margin-top:12px">Share with this recipient</button>
+      </div>
+    </div>`,true);
+  $('#shx',w).addEventListener('click',closeModal);
+  const shareBenBtn=$('#shareBen',w);
+  if(shareBenBtn) shareBenBtn.addEventListener('click',()=>{
+    const sms=$('#bSms',w).checked, email=$('#bEmail',w).checked;
+    if(!sms&&!email) return toast('Select SMS or Email','bad');
+    doShare(i,{sms,email},{label:ben.name+' (beneficiary on file)',mobile:ben.mobile,email:ben.email,isBeneficiary:true});
+  });
+  $('#shareOther',w).addEventListener('click',()=>{
+    const mob=$('#oMobile',w).value.trim(), em=$('#oEmail',w).value.trim();
+    if(!mob&&!em) return toast('Enter a mobile number or email id','bad');
+    doShare(i,{sms:!!mob,email:!!em},{label:[mob,em].filter(Boolean).join(' / '),mobile:mob,email:em,isBeneficiary:false});
+  });
+}
+function doShare(inst,ch,to){
+  const issuerBank=bankOf(inst.issuer), issuer=DB.corporates[inst.issuer];
+  const parts=[];
+  if(ch.sms&&to.mobile) parts.push('SMS → '+to.mobile);
+  if(ch.email&&to.email) parts.push('Email → '+to.email);
+  if(!parts.length) return toast('Nothing to send — add a mobile or email','bad');
+  addTrail(inst,'SHARED',issuerBank+' shared e-cheque via '+parts.join(', ')+' to '+to.label);
+  notify(inst.issuer,'SHARED','IN_APP','E-cheque shared',inst.token+' shared to '+to.label+' via '+parts.join(', ')+'.',inst.token);
+  if(to.isBeneficiary){
+    if(ch.sms)   notify(inst.payeeCorp,'SHARED','SMS','E-cheque notification',shareSmsText(inst),inst.token);
+    if(ch.email) notify(inst.payeeCorp,'SHARED','EMAIL','E-cheque details (full)','Full e-cheque details for '+inst.token+' ('+RUPEE(inst.amount)+') shared by '+issuer.name+' via '+issuerBank+'. Token, cheque no, amount, cheque date, invoice ref & status enclosed.',inst.token);
+  }
+  closeModal(); toast('Shared — '+parts.join(', '),'ok'); if(DB.acting){ buildNav(); if(VIEW==='outbox') viewOutbox(); }
+}
+
+// ============================================================
+//  Inbox (credit journey) — inbound served from CTS feed
+// ============================================================
+function viewInbox(){
+  const rows=DB.instruments.filter(i=>i.payee===DB.acting||(i.payeeCorp===DB.acting&&['ISSUED','RECEIVED'].includes(i.status)));
+  $('#main').innerHTML=`
+    <div class="topbar"><div class="title"><h2>Receive / Inbound</h2><p>Credit journey · CTS feed → verify against registry → add → schedule for credit</p></div></div>
+    <div class="journey">${['Notified (CTS feed)','View &amp; verify','Add (Token ID)','Authorize (OTP)','In clearing','Settled on date'].map((s,i)=>`<span class="step"><span class="n">${i+1}</span>${s}</span>`).join('')}</div>
+    <div class="card" style="margin-top:16px"><h3>Add an e-cheque by Token ID</h3><div class="card-sub">Enter the ECCR Token ID you received. Your bank validates it against the CTS Central Registry.</div>
+      <div style="display:flex;gap:10px;align-items:flex-end"><div style="flex:1"><label>Token ID</label><input id="lookupToken" class="mono" placeholder="ECCR…" /></div><button class="btn primary" id="lookupBtn">Look up &amp; verify</button></div>
+      <div style="margin-top:8px"><button class="btn ghost sm" id="fillLatest">Use latest e-cheque from CTS feed</button></div>
+      <div id="lookupResult"></div></div>
+    <div class="section-title"><h3>Inbound e-cheques (via CTS feed)</h3></div>
+    <div class="card" style="padding:4px 6px"><table><thead><tr><th>Token ID</th><th>From</th><th>Amount</th><th>Credit date</th><th>Status</th></tr></thead>
+    <tbody>${rows.length?rows.map(i=>`<tr class="clickable" data-id="${i.id}"><td class="token">${esc(i.token)}</td><td>${esc(DB.corporates[i.issuer].name)}</td><td class="amt">${RUPEE(i.amount)}</td><td>${fmtDate(i.chequeDate)}</td><td>${statusBadge(i.status)}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">No inbound e-cheques in the CTS feed yet.</td></tr>`}</tbody></table></div>`;
+  $('#main').querySelectorAll('tr.clickable').forEach(tr=>tr.addEventListener('click',()=>openInstrument(tr.dataset.id)));
+  $('#lookupBtn').addEventListener('click',()=>doLookup($('#lookupToken').value.trim()));
+  $('#lookupToken').addEventListener('keydown',e=>{if(e.key==='Enter')doLookup($('#lookupToken').value.trim());});
+  $('#fillLatest').addEventListener('click',()=>{ const cand=[...DB.instruments].reverse().find(i=>i.payeeCorp===DB.acting&&['ISSUED','RECEIVED'].includes(i.status)); if(!cand)return toast('Nothing in your CTS feed yet — issue one from another portal first','bad'); $('#lookupToken').value=cand.token; doLookup(cand.token); });
+}
+function doLookup(token){
+  const box=$('#lookupResult'); if(!token)return;
+  const i=DB.instruments.find(x=>x.token===token);
+  if(!i){ box.innerHTML=`<div class="err">No e-cheque found in the CTS Central Registry for that token ID</div>`; return; }
+  if(i.issuer===DB.acting){ box.innerHTML=`<div class="err">You cannot add your own issued e-cheque. Log into the payee's portal instead.</div>`; return; }
+  if(i.bearer){
+    if(i.payee){ box.innerHTML=`<div class="err">This bearer e-cheque has already been claimed and can no longer be added.</div>`; return; }
+  } else if(i.payeeCorp!==DB.acting){ box.innerHTML=`<div class="err">This e-cheque is not issued to your corporate. Please verify the Token ID with the issuer.</div>`; return; }
+  if(!['ISSUED','RECEIVED'].includes(i.status)){ box.innerHTML=`<div class="err">This token is in status ${i.status} and cannot be added.</div>`; return; }
+  if(i.status==='ISSUED'&&!i.bearer){ i.status='RECEIVED'; i.receivedAt=now(); addTrail(i,'RECEIVED','Payee viewed & verified against CTS Central Registry (ECCR + CTS verified)'); buildNav(); }
+  box.innerHTML=`
+    <div class="inline-note" style="margin-top:16px;background:var(--green-050);border-color:#bfe3cd"><div class="verify-ok">✓ Validated against CTS Central Registry (RBI · NBBL) · signature valid</div></div>
+    ${i.bearer?`<div class="inline-note" style="margin-top:10px;background:var(--amber-050);border-color:#f0dfb0;color:var(--amber)">🎫 <b>Bearer instrument.</b> You are claiming it as the holder of the Token ID. It is single-use and will be credited only into your verified account below.</div>`:''}
+    <div class="grid cols-2" style="margin-top:14px">
+      <div><div class="kv"><span class="k">Token ID</span><span class="token">${esc(i.token)}</span></div>
+        <div class="kv"><span class="k">Issuer</span><span>${esc(DB.corporates[i.issuer].name)}</span></div>
+        <div class="kv"><span class="k">Issuer bank</span><span>${esc(bankOf(i.issuer))}</span></div>
+        <div class="kv"><span class="k">Type</span><span>${i.bearer?'<b style="color:var(--amber)">Bearer / token claim</b>':'Order · account payee'}</span></div>
+        <div class="kv"><span class="k">Amount</span><span class="amt">${RUPEE(i.amount)}</span></div>
+        <div class="kv"><span class="k">Cheque date</span><span>${fmtDate(i.chequeDate)}</span></div></div>
+      <div><label>Credit to account</label><input value="${esc(DB.accounts[DB.acting].bank)} · ${esc(DB.accounts[DB.acting].no)}" disabled />
+        <button class="btn green block" id="addBtn" style="margin-top:14px">${i.bearer?'Claim &amp; add to account':'Add &amp; send to clearing'}</button>
+        <div class="hint">You'll authorize with OTP or M-PIN to confirm ownership of this account. It then stays <b>in clearing</b> until the cheque date, when CTS settles and credits it.</div></div>
+    </div>`;
+  $('#addBtn').addEventListener('click',()=>doAdd(i.id));
+}
+function doAdd(id){
+  requestAuthorization(DB.instruments.find(x=>x.id===id).bearer?'Authorize claim':'Authorize addition').then(()=>{
+    const i=DB.instruments.find(x=>x.id===id);
+    if(i.bearer&&i.payee){ closeModal(); return toast('Already claimed','bad'); }
+    if(i.bearer){ i.payeeCorp=DB.acting; i.payeeName=actingCorp().name; addTrail(i,'CLAIMED','Bearer instrument claimed by '+actingCorp().name+' ('+DB.accounts[DB.acting].bank+') — single-use claim locked'); }
+    i.payee=DB.acting; i.status='IN_CLEARING'; i.scheduledAt=now();
+    addTrail(i,'IN_CLEARING','Linked to beneficiary account & placed in CTS clearing; will settle on the cheque date '+i.chequeDate+' to '+DB.accounts[DB.acting].bank);
+    notify(DB.acting,'IN_CLEARING','IN_APP',i.bearer?'Bearer e-cheque claimed':'E-cheque in clearing',i.token+(i.bearer?' claimed and now in clearing':' added and now in clearing')+'; it will be credited on '+i.chequeDate+'.',i.token);
+    notify(i.issuer,'IN_CLEARING','IN_APP',i.bearer?'Your bearer e-cheque was claimed':'Payee added your e-cheque',i.token+(i.bearer?' was claimed by '+actingCorp().name:' was added by the payee')+' via CTS and is now in clearing until '+i.chequeDate+'.',i.token);
+    closeModal(); toast(i.bearer?'Claimed — in clearing until '+fmtDate(i.chequeDate):'In clearing — clears on '+fmtDate(i.chequeDate),'ok'); setView('inbox');
+  }).catch(()=>{});
+}
+
+// ============================================================
+//  Authorization modal (OTP / M-PIN)
+// ============================================================
+function requestAuthorization(title){
+  return new Promise((resolve,reject)=>{
+    const w=openModal(`
+      <div class="mhead"><h3>${esc(title)}</h3><button class="x" id="axc">×</button></div>
+      <div class="mbody">
+        <p style="color:var(--muted);margin-top:0">Authorize using a one-time password (OTP) or your M-PIN.</p>
+        <div class="auth-tabs"><div class="t active" data-t="otp">OTP</div><div class="t" data-t="mpin">M-PIN</div></div>
+        <div id="otpPane"><button class="btn ghost sm" id="sendOtp">Send OTP</button><div id="otpArea"></div></div>
+        <div id="mpinPane" class="hidden"><label>Enter M-PIN</label><input id="mpinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••" /><div class="hint">Demo M-PIN for ${esc(actingCorp().name)}: <b>${esc(actingCorp().mpin)}</b></div></div>
+        <button class="btn primary block" id="axok" style="margin-top:18px">Authorize</button>
+      </div>`);
+    let tab='otp', otp=null;
+    $('#axc',w).addEventListener('click',()=>{closeModal();reject();});
+    w.querySelectorAll('.auth-tabs .t').forEach(t=>t.addEventListener('click',()=>{tab=t.dataset.t;w.querySelectorAll('.auth-tabs .t').forEach(x=>x.classList.toggle('active',x===t));$('#otpPane',w).classList.toggle('hidden',tab!=='otp');$('#mpinPane',w).classList.toggle('hidden',tab!=='mpin');}));
+    $('#sendOtp',w).addEventListener('click',()=>{ otp=String(Math.floor(100000+Math.random()*900000)); notify(DB.acting,'OTP','SMS','Your ECCR OTP','Your one-time password is '+otp+'. Valid 5 min.',null);
+      $('#otpArea',w).innerHTML=`<div class="otp-box"><div class="lead">📩 OTP delivered (SMS/Email simulated)</div><div class="otp-code">${otp}</div></div><label>Enter OTP</label><input id="otpInput" class="mono" inputmode="numeric" maxlength="6" value="${otp}" />`; });
+    $('#axok',w).addEventListener('click',()=>{
+      if(tab==='mpin'){ if($('#mpinInput',w).value.trim()!==actingCorp().mpin)return toast('Incorrect M-PIN','bad'); resolve({method:'M-PIN'}); }
+      else { if(!otp)return toast('Send the OTP first','bad'); if($('#otpInput',w).value.trim()!==otp)return toast('Incorrect OTP','bad'); resolve({method:'OTP'}); }
+    });
+  });
+}
+
+// ============================================================
+//  Instrument detail modal
+// ============================================================
+function openInstrument(id,opts={}){
+  const i=DB.instruments.find(x=>x.id===id); if(!i)return;
+  const isIssuer=i.issuer===DB.acting;
+  const steps=['DRAFT','ISSUED','RECEIVED','IN_CLEARING','SETTLED'];
+  const cur=steps.indexOf(i.status==='SETTLED'?'SETTLED':i.status);
+  const ribbon=steps.map((s,idx)=>{ const cls=(i.status==='BOUNCED'&&idx>2)?'':(idx<cur?'done':idx===cur?'active':''); return `<span class="step ${cls}"><span class="n">${idx+1}</span>${s.replace('_',' ')}</span>`; }).join('');
+  const trail=(i.trail||[]).map(t=>`<div class="t"><div class="a">${esc(t.action.replace(/_/g,' '))}</div><div class="d">${esc(t.detail||'')}</div><div class="ts">${fmtTime(t.at)}</div></div>`).join('');
+  const bd=businessDate(), due=(i.chequeDate<=bd);
+  let actions='';
+  if(isIssuer&&i.status==='DRAFT')actions+=`<button class="btn primary" data-act="issue">Authorize &amp; issue</button>`;
+  if(isIssuer&&['ISSUED','RECEIVED','IN_CLEARING','SETTLED'].includes(i.status))actions+=`<button class="btn ghost" data-act="share">📤 Share</button>`;
+  if(isIssuer&&['DRAFT','ISSUED','RECEIVED'].includes(i.status))actions+=`<button class="btn ghost" data-act="cancel">Cancel</button>`;
+  if(!isIssuer&&i.payeeCorp===DB.acting&&['ISSUED','RECEIVED'].includes(i.status))actions+=`<button class="btn green" data-act="add">Add &amp; send to clearing</button>`;
+  if(!isIssuer&&i.bearer&&!i.payee&&['ISSUED','RECEIVED'].includes(i.status))actions+=`<button class="btn green" data-act="add">🎫 Claim &amp; add to account</button>`;
+  if(i.status==='IN_CLEARING'&&due)actions+=`<button class="btn primary" data-act="settle">Present &amp; settle via CTS</button>`;
+  const clearingNote=(i.status==='IN_CLEARING'&&!due)?`<div class="inline-note" style="margin-top:14px;background:var(--amber-050);border-color:#f0dfb0;color:var(--amber)">🕓 <b>In clearing.</b> This e-cheque will remain in clearing and settle automatically on the cheque date <b>${fmtDate(i.chequeDate)}</b> (business date is ${fmtDate(bd)}). It cannot be settled before then.</div>`:'';
+  const w=openModal(`
+    <div class="mhead"><h3>E-Cheque ${esc(i.token)}</h3><button class="x" id="close">×</button></div>
+    <div class="mbody">
+      ${opts.justCreated?`<div class="inline-note" style="margin-bottom:14px">Registered in the CTS Central System. Authorize &amp; issue to make it a valid negotiable instrument.</div>`:''}
+      <div class="journey" style="margin-bottom:16px">${ribbon}</div>
+      <div class="kv"><span class="k">Status</span><span>${statusBadge(i.status)}</span></div>
+      <div class="kv"><span class="k">Cheque no</span><span class="mono">${esc(i.chequeNo)}</span></div>
+      <div class="kv"><span class="k">Issuer</span><span>${esc(DB.corporates[i.issuer].name)} · ${esc(DB.accounts[i.issuer].bank)}</span></div>
+      <div class="kv"><span class="k">Payee</span><span>${esc(i.payeeName)}${i.payee?' · '+esc(DB.accounts[i.payee].bank):(i.bearer?' · <b style="color:var(--amber)">BEARER (unclaimed)</b>':' · '+esc(BANK_THEME[DB.corporates[i.payeeCorp].bank].name))}</span></div>
+      ${i.bearer?`<div class="kv"><span class="k">Instrument type</span><span><b style="color:var(--amber)">Bearer / token claim</b></span></div>`:''}
+      <div class="kv"><span class="k">Amount</span><span class="amt">${RUPEE(i.amount)}</span></div>
+      <div class="kv"><span class="k">Cheque date</span><span>${fmtDate(i.chequeDate)}</span></div>
+      ${i.invoiceRef?`<div class="kv"><span class="k">Invoice ref</span><span>${esc(i.invoiceRef)}</span></div>`:''}
+      ${i.remarks?`<div class="kv"><span class="k">Remarks</span><span>${esc(i.remarks)}</span></div>`:''}
+      ${i.signature?`<div class="kv"><span class="k">Signature</span><span class="mono">${esc(i.signature)}</span></div>`:''}
+      ${i.clearingRef?`<div class="kv"><span class="k">Clearing advice</span><span class="mono">${esc(i.clearingRef)}</span></div>`:''}
+      ${i.bounceReason?`<div class="err">Returned: ${esc(i.bounceReason)}</div>`:''}
+      ${clearingNote}
+      ${actions?`<div class="pill-row">${actions}</div>`:''}
+      <h3 style="margin-top:22px;font-size:14px">Audit trail — non-repudiation</h3>
+      <div class="trail">${trail||'<div class="d">No events yet</div>'}</div>
+    </div>`);
+  $('#close',w).addEventListener('click',closeModal);
+  w.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>instrumentAction(b.dataset.act,i.id)));
+}
+function instrumentAction(act,id){
+  const i=DB.instruments.find(x=>x.id===id);
+  if(act==='issue'){
+    requestAuthorization('Authorize & issue').then(()=>{
+      i.status='ISSUED'; i.issuedAt=now(); i.signature=Array.from({length:16},()=>Math.floor(Math.random()*16).toString(16)).join('')+'…';
+      if(i.bearer){
+        addTrail(i,'ISSUED','Authorized & issued as a bearer negotiable instrument (NI Act); Token ID to be shared with the intended holder');
+        notify(i.issuer,'ISSUED','IN_APP','Bearer e-cheque issued',i.token+' issued as a bearer instrument. Share the Token ID with the intended holder — any holder can claim it into a verified account.',i.token);
+        closeModal(); toast('Bearer e-cheque issued — share the Token ID','ok'); buildNav(); setView(VIEW);
+      } else {
+        addTrail(i,'ISSUED','Authorized & issued as a legally valid negotiable instrument (NI Act); CTS pushes feed to payee bank');
+        notify(i.payeeCorp,'RECEIVED','SMS','New e-cheque received (CTS feed)','You received e-cheque '+i.token+' for '+RUPEE(i.amount)+' from '+DB.corporates[i.issuer].name+' via CTS. Cheque date '+i.chequeDate+'.',i.token);
+        notify(i.issuer,'ISSUED','IN_APP','E-Cheque issued',i.token+' issued and registered with CTS; feed sent to payee.',i.token);
+        closeModal(); toast('E-cheque issued via CTS','ok'); buildNav(); setView(VIEW);
+      }
+    }).catch(()=>{});
+  } else if(act==='cancel'){
+    i.status='CANCELLED'; addTrail(i,'CANCELLED','Issuer cancelled'); closeModal(); toast('E-cheque cancelled'); setView(VIEW);
+  } else if(act==='add'){
+    closeModal(); doAdd(id);
+  } else if(act==='share'){
+    closeModal(); openShare(id);
+  } else if(act==='settle'){
+    if(i.status!=='IN_CLEARING'||i.chequeDate>businessDate()){ closeModal(); return toast('Still in clearing — settles on '+fmtDate(i.chequeDate),'bad'); }
+    const r=settleInstrument(i); closeModal(); toast(r.outcome==='SETTLED'?'Settled via CTS':'Returned: insufficient funds',r.outcome==='SETTLED'?'ok':'bad'); buildNav(); setView(VIEW);
+  }
+}
+
+// ============================================================
+//  CTS Settlement (corporate view)
+// ============================================================
+function viewSettlement(){
+  const bd=businessDate();
+  const inClearing=DB.instruments.filter(i=>i.status==='IN_CLEARING'&&(i.issuer===DB.acting||i.payee===DB.acting));
+  const dueNow=inClearing.filter(i=>i.chequeDate<=bd);
+  const daysTo=(d)=>Math.round((new Date(d+'T00:00:00')-new Date(bd+'T00:00:00'))/86400000);
+  $('#main').innerHTML=`
+    <div class="topbar"><div class="title"><h2>CTS Clearing &amp; Settlement</h2><p>E-cheques stay in clearing until the cheque date; on that date CTS (RBI · NBBL) presents &amp; settles them</p></div>
+      <div class="clock-pill">📅 Business date <b>${fmtDate(bd)}</b></div></div>
+    <div class="grid cols-3">
+      <div class="card"><h3>Run settlement</h3><div class="card-sub">Settles only e-cheques whose cheque date has been reached (${dueNow.length} due)</div><button class="btn primary block" id="runBtn" ${dueNow.length?'':'disabled'}>⇄ Run CTS settlement now</button></div>
+      <div class="card"><h3>Advance business clock</h3><div class="card-sub">Fast-forward the calendar to reach post-dated cheques (demo)</div><div style="display:flex;gap:8px"><button class="btn ghost" data-days="1">+1 day</button><button class="btn ghost" data-days="7">+7 days</button><button class="btn ghost" data-days="30">+30 days</button></div></div>
+      <div class="card stat blue"><div class="k">In clearing</div><div class="v">${inClearing.length}</div><div class="sub">${dueNow.length} due today · ${inClearing.length-dueNow.length} awaiting date</div></div>
+    </div>
+    <div class="section-title"><h3>Clearing queue</h3></div>
+    <div class="card" style="padding:4px 6px"><table><thead><tr><th>Token ID</th><th>Payor → Payee</th><th>Amount</th><th>Cheque date</th><th>Clears in</th><th>Status</th><th></th></tr></thead>
+    <tbody>${inClearing.length?inClearing.map(i=>{ const d=daysTo(i.chequeDate); return `<tr><td class="token">${esc(i.token)}</td><td>${esc(DB.corporates[i.issuer].name)} → ${esc(DB.corporates[i.payee].name)}</td><td class="amt">${RUPEE(i.amount)}</td><td>${fmtDate(i.chequeDate)}</td><td>${d<=0?'<b style="color:var(--green-600)">due now</b>':d+'d'}</td><td>${statusBadge(i.status)}</td><td><button class="btn sm ghost" data-open="${i.id}">View</button></td></tr>`; }).join(''):`<tr><td colspan="7" class="empty">Nothing in clearing. Issue and add an e-cheque first.</td></tr>`}</tbody></table></div>`;
+  $('#runBtn').addEventListener('click',()=>{ const r=runSettlement(); toast(`Processed ${r.processed}: ${r.settled} settled, ${r.bounced} returned`,r.settled?'ok':''); buildNav(); viewSettlement(); });
+  $('#main').querySelectorAll('[data-days]').forEach(b=>b.addEventListener('click',()=>{ DB.offset+=Number(b.dataset.days); const r=runSettlement(); toast(`Clock → ${fmtDate(businessDate())}. ${r.settled} auto-settled.`,'ok'); buildNav(); viewSettlement(); }));
+  $('#main').querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openInstrument(b.dataset.open)));
+}
+
+// ============================================================
+//  CTS Central Registry — accessed via NBBL (read-only)
+// ============================================================
+function viewCTS(){
+  const all=DB.instruments;
+  const byStatus=(s)=>all.filter(i=>i.status===s).length;
+  const rows=all.length?[...all].reverse().map(i=>`<tr>
+      <td class="token">${esc(i.token)}</td>
+      <td class="mono">${esc(i.chequeNo)}</td>
+      <td>${esc(bankOf(i.issuer))} <span style="color:var(--muted)">· ${esc(DB.corporates[i.issuer].name)}</span></td>
+      <td>${i.payee?esc(bankOf(i.payee)):(i.bearer?'<b style=\"color:var(--amber)\">BEARER</b> <span style=\"color:var(--muted)\">(unclaimed)</span>':esc(BANK_THEME[DB.corporates[i.payeeCorp].bank].name)+' <span style=\"color:var(--muted)\">(pending link)</span>')} <span style="color:var(--muted)">· ${esc(i.payeeName)}</span></td>
+      <td class="amt">${RUPEE(i.amount)}</td>
+      <td>${fmtDate(i.chequeDate)}</td>
+      <td>${statusBadge(i.status)}</td>
+      <td class="mono" style="font-size:11px;color:var(--muted)">${i.clearingRef?esc(i.clearingRef):'—'}</td>
+    </tr>`).join(''):`<tr><td colspan="8" class="empty">The central registry is empty. Issue an e-cheque from a corporate portal to register one here.</td></tr>`;
+  $('#main').innerHTML=`
+    <div class="topbar"><div class="title"><h2>CTS Central System — Central Registry</h2><p>Accessed via the ECCR Clearing Portal (neutral operator · NBBL). Every issued instrument is registered here; the feed is served to the receiver's bank.</p></div>
+      <span class="ro-tag">Read-only</span></div>
+    <div class="cts-hero">
+      <div style="position:absolute;top:16px;right:18px">${nbblChip(30)}</div>
+      <h2>Cheque Truncation System (CTS)</h2>
+      <p>The centralised registry and clearing network for e-cheques. Instruments issued in any bank's corporate portal are truncated and registered centrally; the receiving corporate's bank pulls the instrument from this same registry and, on the cheque date, settlement is cleared across participating banks.</p>
+      <div class="gov-row">
+        <span class="gov-chip">🏛 Governed by <b>&nbsp;RBI</b></span>
+        <span class="gov-chip">⚙ Operated by <b>&nbsp;NBBL</b></span>
+        <span class="gov-chip">🔗 CTS-2010 standard</span>
+        <span class="gov-chip">📖 Central e-cheque registry</span>
+      </div>
+    </div>
+    <div class="cts-flow">
+      <div class="cts-node"><div class="ni" style="background:linear-gradient(135deg,#1b2a6b,#3b53d6)">↗</div><h4>Issuer Bank Portal</h4><div class="nd">Corporate issues &amp; authorizes the e-cheque in its net-banking portal.</div></div>
+      <div class="cts-arrow">→</div>
+      <div class="cts-node hub"><div class="ni" style="background:linear-gradient(135deg,#4b2ea8,#7a5bd8)">🏛</div><h4>CTS Central System · NBBL</h4><div class="nd">RBI-governed, NBBL-operated. Tokenizes, registers &amp; holds the instrument; pushes the feed.</div></div>
+      <div class="cts-arrow">→</div>
+      <div class="cts-node"><div class="ni" style="background:linear-gradient(135deg,#9c2a12,#e05a2b)">↘</div><h4>Receiver Bank Portal</h4><div class="nd">Payee's bank validates the token against the registry &amp; links it for credit.</div></div>
+    </div>
+    <div class="reg-note">🔒 Neutral, read-only window operated by NBBL. Corporates never edit the registry — they register (on issue) and read (on receive) through their bank portals.</div>
+    <div class="grid cols-3" style="margin-top:18px">
+      <div class="card stat purple"><div class="k">Registered instruments</div><div class="v">${all.length}</div><div class="sub">total in central registry</div></div>
+      <div class="card stat blue"><div class="k">Issued / in feed</div><div class="v">${byStatus('ISSUED')+byStatus('RECEIVED')}</div><div class="sub">available to receivers</div></div>
+      <div class="card stat green"><div class="k">Settled via CTS</div><div class="v">${byStatus('SETTLED')}</div><div class="sub">cleared across banks</div></div>
+    </div>
+    <div class="section-title"><h3>Central registry — all registered e-cheques</h3></div>
+    <div class="card" style="padding:4px 6px;overflow:auto"><table><thead><tr><th>Token ID</th><th>Cheque no</th><th>Issuer bank</th><th>Payee bank</th><th>Amount</th><th>Cheque date</th><th>Status</th><th>Clearing advice</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+// ---------- NBBL clearing oversight (read-only) ----------
+function viewOversight(){
+  const bd=businessDate();
+  const sched=DB.instruments.filter(i=>i.status==='IN_CLEARING');
+  const settled=DB.instruments.filter(i=>i.status==='SETTLED');
+  const bounced=DB.instruments.filter(i=>i.status==='BOUNCED');
+  const val=(rows)=>rows.reduce((s,r)=>s+r.amount,0);
+  const daysTo=(d)=>Math.round((new Date(d+'T00:00:00')-new Date(bd+'T00:00:00'))/86400000);
+  const line=(i,showAdvice)=>`<tr><td class="token">${esc(i.token)}</td><td>${esc(bankOf(i.issuer))} → ${i.payee?esc(bankOf(i.payee)):'—'}</td><td>${esc(DB.corporates[i.issuer].name)} → ${esc(i.payee?DB.corporates[i.payee].name:i.payeeName)}</td><td class="amt">${RUPEE(i.amount)}</td><td>${fmtDate(i.chequeDate)}</td>${showAdvice?`<td class="mono" style="font-size:11px;color:var(--muted)">${esc(i.clearingRef||'—')}</td>`:`<td>${daysTo(i.chequeDate)<=0?'<b style="color:var(--green-600)">due now</b>':daysTo(i.chequeDate)+'d'}</td>`}</tr>`;
+  $('#main').innerHTML=`
+    <div class="topbar"><div class="title"><h2>Clearing Oversight</h2><p>System-wide view of CTS clearing across all participating banks</p></div>
+      <div class="clock-pill">📅 Business date <b>${fmtDate(bd)}</b> <span class="ro-tag" style="margin-left:8px">Read-only</span></div></div>
+    <div class="grid cols-3">
+      <div class="card stat blue"><div class="k">In clearing</div><div class="v">${sched.length}</div><div class="sub">${RUPEE(val(sched))} awaiting cheque date</div></div>
+      <div class="card stat green"><div class="k">Settled</div><div class="v">${settled.length}</div><div class="sub">${RUPEE(val(settled))} cleared</div></div>
+      <div class="card stat"><div class="k">Returned / bounced</div><div class="v">${bounced.length}</div><div class="sub">${RUPEE(val(bounced))} returned unpaid</div></div>
+    </div>
+    <div class="section-title"><h3>Clearing queue — in clearing until cheque date</h3></div>
+    <div class="card" style="padding:4px 6px;overflow:auto"><table><thead><tr><th>Token ID</th><th>Banks</th><th>Payor → Payee</th><th>Amount</th><th>Cheque date</th><th>Clears in</th></tr></thead>
+    <tbody>${sched.length?sched.map(i=>line(i,false)).join(''):`<tr><td colspan="6" class="empty">Nothing in the clearing queue.</td></tr>`}</tbody></table></div>
+    <div class="section-title"><h3>Settled — cleared across banks</h3></div>
+    <div class="card" style="padding:4px 6px;overflow:auto"><table><thead><tr><th>Token ID</th><th>Banks</th><th>Payor → Payee</th><th>Amount</th><th>Cheque date</th><th>Advice</th></tr></thead>
+    <tbody>${settled.length?[...settled].reverse().map(i=>line(i,true)).join(''):`<tr><td colspan="6" class="empty">No settlements yet.</td></tr>`}</tbody></table></div>
+    <div class="reg-note" style="margin-top:16px">🔒 Oversight is read-only. Settlement is triggered on the cheque date via each bank's CTS presentment (demo control lives in the corporate CTS Settlement screen).</div>`;
+}
+
+// ============================================================
+//  Notifications
+// ============================================================
+function viewNotifications(){
+  const list=DB.notifications.filter(n=>n.corp===DB.acting);
+  $('#main').innerHTML=`
+    <div class="topbar"><div class="title"><h2>Notifications</h2><p>Instant alerts across in-app, email, SMS &amp; webhook channels</p></div>
+      <button class="btn ghost sm" id="readAll">Mark all read</button></div>
+    <div class="card" style="padding:2px 6px">${list.length?list.map(n=>`<div class="notif ${n.read?'read':''}"><div class="dot"></div><div class="body" style="flex:1"><div class="t">${esc(n.title)}</div><div class="b">${esc(n.body)}</div><div class="meta"><span class="chan">${esc(n.channel)}</span><span>${fmtTime(n.at)}</span>${n.token?`<span class="token">${esc(n.token)}</span>`:''}</div></div></div>`).join(''):`<div class="empty">No notifications yet.</div>`}</div>`;
+  $('#readAll').addEventListener('click',()=>{ DB.notifications.forEach(n=>{if(n.corp===DB.acting)n.read=true;}); buildNav(); viewNotifications(); });
+}
+
+// ============================================================
+//  Guided tour (coach-marks / product walkthrough)
+// ============================================================
+let TOUR=null, TOUR_OFFERED=false;
+function tclick(sel){ const el=document.querySelector(sel); if(el) el.click(); }
+function tsetVal(sel,v){ const el=document.querySelector(sel); if(el){ el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); } }
+function tsetSel(sel,v){ const el=document.querySelector(sel); if(el){ el.value=v; el.dispatchEvent(new Event('change',{bubbles:true})); } }
+function tourFutureDate(days){ const d=new Date(businessDate()+'T00:00:00'); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); }
+function tourLoginAs(cid){ SESSION={kind:'corp',id:cid}; DB.acting=cid; VIEW='dashboard'; applyTheme(getEntity(cid)); renderShell(); }
+
+const TOUR_STEPS=[
+  {sel:null,badge:'Welcome',title:'👋 A quick 60-second tour',body:"See how a company issues an e-cheque, and how the person being paid adds it to their own bank account. We'll drive each step — just read and click Next."},
+  {sel:'.portal-tag',badge:'Where you are',title:"You're logged into a bank portal",body:"This whole thing lives inside your corporate net-banking. Right now you're Aster Manufacturing on HDFC Bank — the company issuing the cheque."},
+  {sel:'.nav-item[data-view="issue"]',badge:'Issue · 1 of 5',title:'Open “Issue E-Cheque”',body:'This is where you create a new e-cheque to pay someone. Click Next to open it.',onNext:()=>setView('issue')},
+  {sel:'#payeeCorp',badge:'Issue · 2 of 5',title:'Choose who you’re paying',body:"Pick the payee company from your registered list — their bank and contact details are already on file. We'll select Blue Ridge Logistics.",enter:()=>tsetSel('#payeeCorp','c2')},
+  {sel:'#amount',badge:'Issue · 3 of 5',title:'Enter the amount',body:'Type the rupee value of the cheque. We’ll fill in ₹2,50,000 as an example.',enter:()=>tsetVal('#amount','250000')},
+  {sel:'#chequeDate',badge:'Issue · 4 of 5',title:'Pick the cheque date',body:'This is the date the money actually moves. You can post-date it — we’ve set it 3 days ahead so you can watch it sit “in clearing”.',enter:()=>tsetVal('#chequeDate',tourFutureDate(3))},
+  {sel:'#genBtn',badge:'Issue · 5 of 5',title:'Generate & register with CTS',body:'This mints a unique Token ID and registers the cheque in the central registry (run by RBI / NBBL). Click Next to do it.',onNext:()=>tclick('#genBtn')},
+  {sel:'[data-act="issue"]',badge:'Authorize',title:'Make it legally valid',body:'It’s registered but not yet valid. “Authorize & issue” signs it into a legal negotiable instrument. Click Next.',onNext:()=>tclick('[data-act="issue"]')},
+  {sel:'#sendOtp',badge:'Authorize',title:'Get your OTP',body:'Just like your banking app, issuing needs a one-time password. Click Next to send it.',onNext:()=>tclick('#sendOtp')},
+  {sel:'#axok',badge:'Authorize',title:'Confirm the OTP',body:'The OTP is auto-filled for this demo. Click Next to authorize — this issues the e-cheque and instantly notifies the payee.',onNext:()=>tclick('#axok')},
+  {sel:null,badge:'Handoff',title:'✅ Issued! Now switch sides',body:"The e-cheque is issued and its details flow to the payee's bank through the CTS feed. Let’s jump into the payee’s portal to add it to their account. Click Next.",onNext:()=>tourLoginAs('c2')},
+  {sel:'.portal-tag',badge:'Now the payee',title:'You’re now the receiver',body:"This is Blue Ridge Logistics' portal on ICICI Bank — the company that was paid. They now add the cheque to their bank account."},
+  {sel:'.nav-item[data-view="inbox"]',badge:'Receive · 1 of 4',title:'Open “Receive / Inbound”',body:'Incoming e-cheques land here via the CTS feed. Click Next to open it.',onNext:()=>setView('inbox')},
+  {sel:'#fillLatest',badge:'Receive · 2 of 4',title:'Fetch the e-cheque',body:'You know the Token ID (shared by the payer), or just pull the latest one addressed to you. Click Next to fetch it.',onNext:()=>tclick('#fillLatest')},
+  {sel:'#addBtn',badge:'Receive · 3 of 4',title:'Verify & add to your account',body:'ECCR has validated it against the central registry and confirmed the signature. Click Next to add it and choose the account to credit.',onNext:()=>tclick('#addBtn')},
+  {sel:'#sendOtp',badge:'Receive · 4 of 4',title:'Confirm you own the account',body:'An OTP confirms this is really your account. Click Next to send it.',onNext:()=>tclick('#sendOtp')},
+  {sel:'#axok',badge:'Receive · 4 of 4',title:'Authorize the add',body:'Click Next to authorize. The cheque is linked to your account and moves into clearing.',onNext:()=>tclick('#axok')},
+  {sel:'.nav-item[data-view="settlement"]',badge:'Done',title:'✅ Added — now “In Clearing”',body:'It will stay in clearing and be credited automatically on the cheque date. Track it under CTS Settlement. Click Next to peek.',onNext:()=>setView('settlement')},
+  {sel:null,badge:'Finish',title:'🎉 That’s the whole journey',body:'Issue → Register with CTS → Notify payee → Add to account → In clearing → Settle on the date. Replay this anytime with the 🎯 Guided tour button in the sidebar.'},
+];
+
+function ensureTourRoot(){ let r=document.getElementById('tour-root'); if(!r){ r=document.createElement('div'); r.id='tour-root'; document.body.appendChild(r); } return r; }
+function endTour(){ TOUR=null; const r=document.getElementById('tour-root'); if(r) r.innerHTML=''; }
+function positionPop(pop,rect){
+  const vw=window.innerWidth, vh=window.innerHeight, pw=pop.offsetWidth, ph=pop.offsetHeight;
+  if(!rect){ pop.style.left=Math.round(vw/2-pw/2)+'px'; pop.style.top=Math.round(vh/2-ph/2)+'px'; return; }
+  let top=rect.bottom+14; if(top+ph>vh-10) top=rect.top-ph-14; if(top<10) top=10;
+  let left=rect.left+rect.width/2-pw/2; if(left+pw>vw-10) left=vw-pw-10; if(left<10) left=10;
+  pop.style.top=Math.round(top)+'px'; pop.style.left=Math.round(left)+'px';
+}
+function startTour(){ endTour(); tourLoginAs('c1'); TOUR={i:0}; setTimeout(()=>showTourStep(0),380); }
+function showTourStep(n){
+  if(!TOUR) return;
+  const steps=TOUR_STEPS;
+  if(n<0||n>=steps.length){ endTour(); toast('Tour complete — explore freely!','ok'); return; }
+  TOUR.i=n; const step=steps[n]; const root=ensureTourRoot();
+  if(step.enter){ try{ step.enter(); }catch(e){} }
+  const render=()=>{
+    const target=step.sel?document.querySelector(step.sel):null;
+    if(target){ try{ target.scrollIntoView({block:'center',inline:'nearest'}); }catch(e){} }
+    const rect=target?target.getBoundingClientRect():null;
+    const last=(n===steps.length-1);
+    const dots=steps.map((s,idx)=>`<i class="${idx===n?'on':''}"></i>`).join('');
+    root.innerHTML=`
+      <div class="tour-veil ${rect?'':'dim'}"></div>
+      ${rect?`<div class="tour-ring" style="left:${rect.left-6}px;top:${rect.top-6}px;width:${rect.width+12}px;height:${rect.height+12}px"></div>`:''}
+      <div class="tour-pop" id="tpop">
+        <span class="tp-badge">${step.badge||'Tour'}</span>
+        <h4>${step.title}</h4><p>${step.body}</p>
+        <div class="tp-foot"><div class="tp-dots">${dots}</div>
+          <div class="tp-btns"><button class="tour-skip" id="tskip">${last?'Close':'Skip'}</button><button class="btn primary sm" id="tnext">${last?'Finish':(n===0?'Start':'Next')}</button></div></div>
+      </div>`;
+    const pop=document.getElementById('tpop'); positionPop(pop,rect);
+    document.getElementById('tskip').onclick=endTour;
+    document.getElementById('tnext').onclick=()=>{ if(step.onNext){ try{ step.onNext(); }catch(e){} } setTimeout(()=>showTourStep(n+1), step.onNext?340:30); };
+  };
+  setTimeout(render, step.enter?140:0);
+}
+function offerTour(){
+  if(TOUR) return;
+  const root=ensureTourRoot();
+  root.innerHTML=`
+    <div class="tour-veil dim"></div>
+    <div class="tour-pop" id="tpop" style="text-align:center">
+      <span class="tp-badge">New here?</span>
+      <h4>Take a 60-second guided tour</h4>
+      <p>Watch how to issue an e-cheque and how the payee adds it to their bank account — one step at a time.</p>
+      <div class="tp-foot" style="justify-content:center"><div class="tp-btns"><button class="tour-skip" id="tskip">No thanks</button><button class="btn primary sm" id="tstart">Start tour</button></div></div>
+    </div>`;
+  positionPop(document.getElementById('tpop'),null);
+  document.getElementById('tskip').onclick=endTour;
+  document.getElementById('tstart').onclick=()=>{ endTour(); startTour(); };
+}
+window.addEventListener('resize',()=>{ if(TOUR) showTourStep(TOUR.i); });
+
+// ---- boot ----
+renderApp();
+</script>
+</body>
+</html>
